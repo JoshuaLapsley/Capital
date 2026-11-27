@@ -1,22 +1,56 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; background: #f6f4ef; color: #222; }
 main { max-width: 760px; margin: 0 auto; padding: 24px 16px; }
-h1 { margin: 0 0 16px; }
+main.wide { max-width: 1200px; }
+header { display: flex; align-items: baseline; gap: 24px; margin-bottom: 16px; flex-wrap: wrap; }
+h1 { margin: 0; }
+nav { display: flex; gap: 16px; }
+nav a { color: #666; text-decoration: none; padding-bottom: 2px; }
+nav a.current { color: #222; border-bottom: 2px solid #222; }
 button { font: inherit; padding: 8px 16px; border: 0; border-radius: 6px; background: #222; color: #fff; cursor: pointer; }
 button:disabled { opacity: 0.4; cursor: default; }
-button.secondary { background: #ddd; color: #222; margin-left: auto; }
-input { font: inherit; padding: 8px; margin-right: 8px; border: 1px solid #ccc; border-radius: 6px; }
+button.secondary { background: #ddd; color: #222; }
+.controls .push-right { margin-left: auto; }
+input, select { font: inherit; padding: 6px 8px; border: 1px solid #ccc; border-radius: 6px; background: #fff; }
 .error { color: #c00; }
-.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 4px; }
-.square { background: #fff; border: 1px solid #ddd; border-radius: 4px; height: 64px; padding: 4px; }
-.index { font-size: 11px; color: #888; }
-.tokens { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 4px; }
 .token { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.3); margin-right: 6px; vertical-align: middle; }
-.tokens .token { margin: 0; }
 .controls { display: flex; align-items: center; gap: 12px; margin: 16px 0; flex-wrap: wrap; }
 .status { font-weight: 600; margin: 0; }
 .die { font-size: 20px; }
 .players { list-style: none; padding: 0; }
 .players li { padding: 6px 8px; border-radius: 4px; }
 .players li.active { background: #fff3c4; }
+.resources { margin-left: 12px; color: #555; font-variant-numeric: tabular-nums; }
+.year { font-size: 13px; font-weight: 600; background: #222; color: #fff; padding: 3px 8px; border-radius: 4px; }
+.hand-title { margin: 16px 0 8px; font-size: 15px; }
+.pile-counts { font-weight: normal; color: #777; font-size: 13px; margin-left: 8px; }
+.hand { display: flex; gap: 8px; flex-wrap: wrap; min-height: 96px; }
+.card { width: 96px; height: 96px; display: flex; flex-direction: column; justify-content: space-between; text-align: left;
+  background: #fffdf6; color: #222; border: 1px solid #c9b98f; border-radius: 8px; padding: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.card:not(:disabled):hover { transform: translateY(-3px); box-shadow: 0 4px 8px rgba(0,0,0,.15); }
+.card:disabled { opacity: .6; }
+.card-name { font-weight: 700; font-family: Georgia, serif; }
+.card-text { font-size: 13px; color: #555; }
 .log { font-size: 13px; color: #555; max-height: 160px; overflow-y: auto; padding-left: 18px; }
+
+/* Board */
+.board-svg { display: block; width: 100%; height: auto; max-height: 85vh; border-radius: 4px; user-select: none; touch-action: none; }
+.board-label { font-family: Georgia, serif; font-weight: bold; text-anchor: middle; dominant-baseline: middle; pointer-events: none; }
+
+/* Editor */
+.editor { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.editor-panel { flex: 0 0 220px; display: flex; flex-direction: column; gap: 8px; }
+.editor-panel h3 { margin: 12px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #777; }
+.editor-panel h3:first-child { margin-top: 0; }
+.editor-panel label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.editor-panel .row { display: flex; gap: 6px; align-items: center; }
+.editor-panel .row input[type="number"] { width: 70px; }
+.editor-panel .row input:not([type]) { flex: 1; min-width: 0; }
+.editor-panel input[type="color"] { width: 40px; height: 34px; padding: 2px; }
+.editor-board { flex: 1 1 500px; min-width: 0; }
+.editor-board .board-svg { cursor: crosshair; }
+.tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool { background: #fff; color: #222; border: 1px solid #ccc; padding: 6px 10px; font-size: 13px; }
+.tool.active { background: #222; color: #fff; border-color: #222; }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; vertical-align: middle; }
+.hint, .editor-message { font-size: 13px; color: #666; margin: 0; }

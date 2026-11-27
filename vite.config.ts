@@ -7,6 +7,9 @@ export default defineConfig({
   build: { outDir: "../dist", emptyOutDir: true },
   server: {
     // During development, forward the WebSocket to the game server.
-    proxy: { "/ws": { target: "ws://localhost:3000", ws: true } },
+    proxy: {
+      "/ws": { target: "ws://localhost:3000", ws: true },
+      "/api": "http://localhost:3000",
+    },
   },
 });

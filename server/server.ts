@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import { WebSocketServer, WebSocket } from "ws";
 import type { ClientMessage, ServerMessage } from "../shared/types";
 import * as game from "./game";
+import { handleBoardsApi, loadBoard } from "./boards";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist");
@@ -18,6 +19,7 @@ const TYPES: Record<string, string> = {
 
 const httpServer = http.createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url ?? "/").split("?")[0]);
+  if (handleBoardsApi(req, res, urlPath)) return;
   let file = path.join(DIST, urlPath === "/" ? "index.html" : urlPath);
   if (!file.startsWith(DIST)) { res.writeHead(403).end(); return; }
   if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(DIST, "index.html");
@@ -28,14 +30,16 @@ const httpServer = http.createServer((req, res) => {
 
 // ---------- 2. The one room ----------
 const state = game.newGame();
+state.board = loadBoard("original");
 const sockets = new Map<WebSocket, string>(); // socket -> playerId
 
 function send(ws: WebSocket, msg: ServerMessage) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
 }
 
+// Each player gets their own view of the game, so nobody receives other players' hands.
 function broadcast() {
-  for (const ws of sockets.keys()) send(ws, { type: "state", state });
+  for (const [ws, playerId] of sockets) send(ws, { type: "state", state: game.viewFor(state, playerId) });
 }
 
 function handle(ws: WebSocket, msg: ClientMessage) {
@@ -53,7 +57,7 @@ function handle(ws: WebSocket, msg: ClientMessage) {
     if (!name) return send(ws, { type: "error", message: "Enter a name." });
 
     const id = crypto.randomUUID();
-    state.players.push({ id, name, connected: true, position: 0, laps: 0 });
+    state.players.push(game.newPlayer(id, name));
     state.hostId ??= id;
     sockets.set(ws, id);
     send(ws, { type: "welcome", playerId: id });
@@ -72,11 +76,26 @@ function handle(ws: WebSocket, msg: ClientMessage) {
       game.startGame(state);
       break;
 
-    case "roll":
-      // The real anti-cheat: ignore moves from anyone whose turn it isn't.
-      if (state.phase !== "playing" || state.players[state.turn].id !== player.id) return;
-      game.roll(state, player);
+    case "selectBoard": {
+      if (player.id !== state.hostId || state.phase !== "lobby") return;
+      const board = loadBoard(msg.name);
+      if (!board) return send(ws, { type: "error", message: "Board not found." });
+      state.board = board;
       break;
+    }
+
+    // Game actions. The rules in game.ts refuse anything not allowed (e.g. not your turn)
+    // and return a message explaining why.
+    case "playCard":
+    case "useBuilding":
+    case "pass": {
+      const error =
+        msg.type === "playCard" ? game.playCard(state, player.id, msg.index)
+        : msg.type === "useBuilding" ? game.useBuilding(state, player.id, msg.building)
+        : game.pass(state, player.id);
+      if (error) return send(ws, { type: "error", message: error });
+      break;
+    }
 
     case "reset":
       if (player.id !== state.hostId) return;
@@ -95,7 +114,7 @@ function handle(ws: WebSocket, msg: ClientMessage) {
 const wss = new WebSocketServer({ server: httpServer, path: "/ws" });
 
 wss.on("connection", (ws) => {
-  send(ws, { type: "state", state });
+  send(ws, { type: "state", state: game.viewFor(state, null) });
 
   ws.on("message", (data) => {
     try {

@@ -1,9 +1,9 @@
 // Connection to the server: keeps the socket open, reconnects, and exposes the latest state.
 import { useEffect, useRef, useState } from "react";
-import type { ClientMessage, GameState, ServerMessage } from "../shared/types";
+import type { ClientMessage, GameView, ServerMessage } from "../shared/types";
 
 export function useGame() {
-  const [state, setState] = useState<GameState | null>(null);
+  const [state, setState] = useState<GameView | null>(null);
   const [myId, setMyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [online, setOnline] = useState(false);
@@ -27,7 +27,10 @@ export function useGame() {
       };
       ws.onmessage = (e) => {
         const msg: ServerMessage = JSON.parse(e.data);
-        if (msg.type === "state") setState(msg.state);
+        if (msg.type === "state") {
+          setState(msg.state);
+          setError(null); // something happened, so an old error message is out of date
+        }
         if (msg.type === "welcome") {
           localStorage.setItem("playerId", msg.playerId);
           setMyId(msg.playerId);
