@@ -23,6 +23,7 @@ const { afterPurchase } = require("./market");
  *   exchange:       { amount }      how many to spend, e.g. 3 coins at the Bakery
  *   buyCard:        { cardId }      which card to buy, e.g. "colt" at the Stables
  *                   { skip: true }  don't buy anything
+ *   collectInvestment: { cardId }   which of your investments to take the coins off
  *   gainFromTrash:  { cardId }      which card to take from the trash
  *                   { skip: true }  don't take anything
  * Returns an error message, or null if it worked.
@@ -101,6 +102,17 @@ function answerChoice(game, playerId, answer) {
       log(game, `${player.name} took ${card.name} from the trash.`);
       // Taking it counts as gaining the card, so its "When gained" effect happens next.
       stepsNext = [...card.whenGained.effects, ...choice.after];
+      break;
+    }
+    case "collectInvestment": {
+      // e.g. the Bank: take all the coins off one of your investments. You keep the investment.
+      const investment = player.investments.find((inv) => inv.cardId === answer.cardId);
+      if (!investment) return "You don't have that investment.";
+      if (investment.coins === 0) return "There are no coins on that investment.";
+      player.coins += investment.coins;
+      log(game, `${player.name} took ${investment.coins} coins off their ${getCard(investment.cardId).name}.`);
+      investment.coins = 0;
+      stepsNext = choice.after;
       break;
     }
     default:

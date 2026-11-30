@@ -1,10 +1,11 @@
-// One player's box: their name, resources, how many cards they have,
-// and the cards they've drafted (during the draft) or played this year.
+// One player's box: their name, resources, how many cards they have, their investments (with the
+// coins on them), and the cards they've drafted (during the draft) or played this year.
 
 import type { GameView, PlayerView } from "../types";
 import { OnlineDot } from "../common/OnlineDot";
 import { Resources } from "./Resources";
 import { CardView } from "../cards/CardView";
+import { InvestmentCard } from "../cards/InvestmentCard";
 
 interface PlayerPanelProps {
   player: PlayerView;
@@ -32,6 +33,17 @@ export function PlayerPanel({ player, phase, isMe, isTheirTurn, online }: Player
       <div className="muted">
         Hand {player.handSize} · Deck {player.deckSize} · Discard {player.discard.length}
       </div>
+
+      {player.investments.length > 0 && (
+        <>
+          <div className="muted small">Investments:</div>
+          <div className="cards small">
+            {player.investments.map((inv) => (
+              <InvestmentCard key={inv.cardId} investment={inv} size="thumb" />
+            ))}
+          </div>
+        </>
+      )}
 
       <div className="muted small">{inDraft ? "Drafted:" : "In play this year:"}</div>
       <div className="cards small">

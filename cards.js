@@ -3,7 +3,7 @@
 // Each card has:
 //   id          a short name the code uses (lowercase, no spaces)
 //   name        the name printed on the card
-//   deck        which deck it belongs to: "starting", "stables", "year 0-4", "year 5-8" or "year 9+"
+//   deck        which deck it belongs to: "starting", "stables", "bank", "year 0-4", "year 5-8" or "year 9+"
 //   type        "action" or "battle"
 //   cost        the number in the circle on the card, or null if there isn't one
 //   copies      how many of this card are in its deck
@@ -66,6 +66,14 @@
 //
 //   { type: "gainFromTrash" }                        choose a card from the trash and gain it for free
 //                                                    (it goes into your discard pile)
+//
+// Investments (bought at the Bank)
+//   { type: "gainInvestment", card: "small_investment" }
+//                                                    take an investment from the Bank and set it aside in
+//                                                    front of you for the rest of the game (one of each kind)
+//   { type: "investment", coinsPerYear: 3 }          (on the investment card) at the end of every year,
+//                                                    put 3 coins on this card
+//   { type: "collectInvestment" }                    choose one of your investments and take the coins off it
 //
 // Exchanging
 //   { type: "exchange", give: "coins", get: "food", rate: 2 }
@@ -239,6 +247,46 @@ module.exports = [
     image: "Cards/Stables/Mustang.png",
   },
 
+
+  // ---------- Bank cards (investments) ----------
+  {
+    id: "small_investment",
+    name: "Small Investment",
+    deck: "bank",
+    type: "action",
+    cost: 8,
+    copies: 4, // in the Bank: one for each player
+    // Investments never go into a deck: buying one at the Bank sets it aside in front of you for the
+    // rest of the game (see "gainInvestment" in effects.js), and coins build up on it every year.
+    whenGained: {
+      text: "If you don't have a Small Investment in play, play this, or else return this to the bank.",
+      effects: [],
+    },
+    whenPlayed: {
+      text: "Set this card aside, for the rest of the game at the end of a year, put 3 coins on here.",
+      effects: [{ type: "investment", coinsPerYear: 3 }],
+    },
+    image: "Cards/Bank/Small_Investment.png",
+  },
+  {
+    id: "large_investment",
+    name: "Large Investment",
+    deck: "bank",
+    type: "action",
+    cost: 15,
+    copies: 4, // in the Bank: one for each player
+    // Investments never go into a deck: buying one at the Bank sets it aside in front of you for the
+    // rest of the game (see "gainInvestment" in effects.js), and coins build up on it every year.
+    whenGained: {
+      text: "If you don't have a Large Investment in play, play this, or else return this to the bank.",
+      effects: [],
+    },
+    whenPlayed: {
+      text: "Set this card aside, for the rest of the game at the end of a year, put 5 coins on here.",
+      effects: [{ type: "investment", coinsPerYear: 5 }],
+    },
+    image: "Cards/Bank/Large_Investment.png",
+  },
 
   // ---------- Year 0-4 cards ----------
   {

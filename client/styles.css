@@ -110,3 +110,15 @@ header .header-buttons button { margin-left: 0; }
 .trash-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: min(520px, 90vw); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
 .trash-panel .row { justify-content: space-between; }
 .trash-panel .card.thumb { width: 60px; }
+
+/* Investments: the coins built up on the card, shown on top of it */
+.investment { position: relative; flex: none; }
+.coins-on-card { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); background: #2b2116; color: #e9c46a;
+  font-weight: 700; font-size: 14px; padding: 2px 8px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.4); pointer-events: none; white-space: nowrap; }
+.investment.thumb .coins-on-card { font-size: 11px; padding: 1px 4px; }
+.sidebar .investment.thumb .card.thumb { width: 44px; }
+
+/* "View trash" on a building (the Midden): the panel opens under the button */
+.building .trash-viewer { margin-left: 0; }
+.building .trash-viewer > button { font-size: 13px; padding: 6px 10px; width: 100%; }
+.building .trash-panel { left: 0; right: auto; }

@@ -18,12 +18,13 @@ export interface Building {
   name: string;
   actions: BuildingAction[]; // empty = not built yet
   sells?: string; // the stock of cards for sale here, e.g. "stables"
+  showsTrash?: boolean; // a "View trash" button on the building (the Midden)
 }
 
 export interface BuildingAction {
   id: string;
   label: string; // e.g. "Pay 10 coins for 1 power"
-  effects: { type: string; resource?: string; amount?: number }[];
+  effects: { type: string; resource?: string; amount?: number; from?: string; card?: string }[];
 }
 
 export interface PlayerView {
@@ -39,7 +40,14 @@ export interface PlayerView {
   inPlay: string[];
   setAside: string[];
   drafted: string[];
+  investments: Investment[]; // bought at the Bank; in front of the player for the rest of the game
   passed: boolean;
+}
+
+/** An investment in front of a player, and the coins built up on it. */
+export interface Investment {
+  cardId: string; // "small_investment" or "large_investment"
+  coins: number;
 }
 
 export interface GameView {
@@ -61,7 +69,7 @@ export interface GameView {
 /** A question a card is asking a player, e.g. Scraps: "Choose a card from your hand to trash." */
 export interface PendingChoice {
   playerId: string; // who has to choose
-  kind: "trashFromHand" | "exchange" | "buyCard" | "gainFromTrash";
+  kind: "trashFromHand" | "exchange" | "buyCard" | "gainFromTrash" | "collectInvestment";
   prompt: string; // the question, as shown on screen
   details: ExchangeDetails | BuyCardDetails | Record<string, never>; // extra info for some kinds of question
 }

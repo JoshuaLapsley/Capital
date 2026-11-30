@@ -26,8 +26,9 @@ function startGame(game, { randomCards = false } = {}) {
     game.yearDecks[deckName] = shuffle(buildDeck(deckName));
   }
 
-  // Fill the Stables with its cards (5 of each). The Market is dealt when year 0 begins (see market.js).
-  game.supplies = { stables: buildSupply("stables"), market: {} };
+  // Fill the Stables (5 of each horse) and the Bank (4 of each investment).
+  // The Market is dealt when year 0 begins (see market.js).
+  game.supplies = { stables: buildSupply("stables"), bank: buildSupply("bank"), market: {} };
 
   // Everyone gets their own shuffled starting deck.
   for (const player of game.players) {
@@ -129,7 +130,8 @@ function useBuilding(game, playerId, buildingId, actionId) {
   const action = building.actions.find((a) => a.id === actionId);
   if (!action) return `${building.name} doesn't have that action.`;
   if (game.buildingActionsLeft[building.id] <= 0) return `${building.name} has no actions left this year.`;
-  if (!canAfford(game, player, action.effects)) return "You can't afford that.";
+  const reason = whyYouCant(game, player, action.effects);
+  if (reason) return reason;
 
   // Use up one of the building's actions for this year, then do what the action says.
   game.buildingActionsLeft[building.id]--;
@@ -142,21 +144,35 @@ function useBuilding(game, playerId, buildingId, actionId) {
 }
 
 /**
- * Can the player pay for these effects? (Checked first, so nothing happens if they can't.)
- *   "pay" steps cost their amount.
- *   "exchange" steps (like the Bakery) need at least 1 of what you give, or there's nothing to spend.
- *   "buyCard" steps (like the Stables) need at least one card you can afford that's still in stock.
- *   "gainFromTrash" steps (like the Midden) need at least one card in the trash.
+ * Can the player do these effects right now? Returns the reason they can't, or null if they can.
+ * (Checked before anything happens, so a refused action changes nothing and uses up nothing.)
+ *   "pay" steps: do they have enough?
+ *   "exchange" steps (like the Bakery): they need at least 1 of what they give.
+ *   "buyCard" steps (like the Stables): is there a card in stock they can afford?
+ *   "gainFromTrash" steps (like the Midden): is there anything in the trash?
+ *   "gainInvestment" steps (the Bank): only one of each investment, and the Bank must have one left.
+ *   "collectInvestment" steps (the Bank): one of their investments must have coins on it.
  */
-function canAfford(game, player, effects) {
+function whyYouCant(game, player, effects) {
   const cost = {};
   for (const effect of effects) {
     if (effect.type === "pay") cost[effect.resource] = (cost[effect.resource] || 0) + effect.amount;
     if (effect.type === "exchange") cost[effect.give] = (cost[effect.give] || 0) + 1;
-    if (effect.type === "buyCard" && cardsYouCanBuy(game, player, effect.from).length === 0) return false;
-    if (effect.type === "gainFromTrash" && game.trash.length === 0) return false;
+    if (effect.type === "buyCard" && cardsYouCanBuy(game, player, effect.from).length === 0) {
+      return "You can't afford that.";
+    }
+    if (effect.type === "gainFromTrash" && game.trash.length === 0) return "The trash is empty.";
+    if (effect.type === "gainInvestment") {
+      const name = getCard(effect.card).name;
+      if (player.investments.some((inv) => inv.cardId === effect.card)) return `You already have a ${name}.`;
+      if (!(game.supplies.bank[effect.card] > 0)) return `The Bank has no ${name}s left.`;
+    }
+    if (effect.type === "collectInvestment" && !player.investments.some((inv) => inv.coins > 0)) {
+      return "None of your investments have coins on them.";
+    }
   }
-  return Object.entries(cost).every(([resource, amount]) => player[resource] >= amount);
+  const affordable = Object.entries(cost).every(([resource, amount]) => player[resource] >= amount);
+  return affordable ? null : "You can't afford that.";
 }
 
 // ---------- Winning ----------

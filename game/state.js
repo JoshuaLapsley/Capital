@@ -46,6 +46,7 @@ function createPlayer(id, name) {
     inPlay: [], // cards played this year; they go to the discard pile at the end of the year
     setAside: [], // cards set aside by effects like Express Pass, until the end of the year
     drafted: [], // cards picked in the opening draft; they join the deck when the draft ends
+    investments: [], // investments bought at the Bank, for the rest of the game: [{ cardId, coins }]
 
     passed: false, // true once the player has passed for the rest of the year
   };

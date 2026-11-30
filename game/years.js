@@ -3,7 +3,7 @@
 
 const settings = require("./settings");
 const { log } = require("./state");
-const { drawCards } = require("./decks");
+const { drawCards, getCard } = require("./decks");
 const buildings = require("./buildings");
 const { updateMarketForNewYear } = require("./market");
 
@@ -29,11 +29,24 @@ function beginYear(game) {
   log(game, `Year ${game.year} begins. ${game.players[game.turn].name} goes first.`);
 }
 
-/** End of a year: move to the next year, and the next player goes first. */
+/** End of a year: coins go onto investments, then it's the next year, and the next player goes first. */
 function endYear(game) {
+  payInvestments(game);
   game.year++;
   game.firstPlayer = (game.firstPlayer + 1) % game.players.length;
   beginYear(game);
+}
+
+/** Every investment gets its coins for the year (e.g. Small Investment: +3 coins on the card). */
+function payInvestments(game) {
+  for (const player of game.players) {
+    for (const investment of player.investments) {
+      const card = getCard(investment.cardId);
+      const { coinsPerYear } = card.whenPlayed.effects.find((e) => e.type === "investment");
+      investment.coins += coinsPerYear;
+      log(game, `${player.name}'s ${card.name} grew by ${coinsPerYear} coins (now ${investment.coins}).`);
+    }
+  }
 }
 
 module.exports = { beginYear, endYear };

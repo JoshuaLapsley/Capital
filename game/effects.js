@@ -141,6 +141,34 @@ function runEffect(game, player, effect, info) {
       return WAITING;
     }
 
+    // ---- Investments (the Bank) ----
+    case "gainInvestment": {
+      // Take an investment from the Bank and set it aside in front of the player for the rest of the game.
+      // (useBuilding has already checked they don't have one, and that the Bank has one left.)
+      game.supplies.bank[effect.card]--;
+      player.investments.push({ cardId: effect.card, coins: 0 });
+      log(game, `${player.name} now has a ${getCard(effect.card).name}.`);
+      return DONE;
+    }
+
+    case "investment":
+      // This is what an investment card does each year; it's paid out at the end of the year (see years.js).
+      return DONE;
+
+    case "collectInvestment": {
+      // The player chooses one of their investments and takes the coins off it. See choices.js.
+      if (!player.investments.some((inv) => inv.coins > 0)) {
+        log(game, `None of ${player.name}'s investments have coins on them.`);
+        return DONE;
+      }
+      askChoice(game, player, {
+        kind: "collectInvestment",
+        prompt: "Choose an investment to take the coins off.",
+        info,
+      });
+      return WAITING;
+    }
+
     // ---- Not built yet ----
     // (These cases share one block on purpose: each of them just writes a note in the log.)
     case "strength": // TODO: needs battles

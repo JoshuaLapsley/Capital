@@ -611,7 +611,7 @@ test("if someone used the Market in a year, it stays as it is", () => {
 
 test("you can't use 'gain from the trash' while the trash is empty", () => {
   const { game } = newGame();
-  assert.equal(useBuilding(game, "a", "midden", "gainFromTrash"), "You can't afford that.");
+  assert.equal(useBuilding(game, "a", "midden", "gainFromTrash"), "The trash is empty.");
   assert.equal(game.buildingActionsLeft.midden, 2);
 });
 
@@ -678,4 +678,76 @@ test("the log names the building action without a doubled full stop", () => {
   game.trash = ["rake"];
   useBuilding(game, "a", "midden", "gainFromTrash"); // label ends with "."
   assert.ok(game.log.includes("Alice used Midden: Gain a card from the trash for free."));
+});
+
+// ---- The Bank: investments ----
+
+test("the Bank has 4 of each investment", () => {
+  const { game } = newGame();
+  assert.deepEqual(game.supplies.bank, { small_investment: 4, large_investment: 4 });
+});
+
+test("buying a large investment: pay 15, it's set aside in front of you (not your discard pile)", () => {
+  const { game, alice } = newGame();
+  alice.coins = 20;
+  alice.discard = [];
+  assert.equal(useBuilding(game, "a", "bank", "largeInvestment"), null);
+  assert.equal(alice.coins, 5);
+  assert.deepEqual(alice.investments, [{ cardId: "large_investment", coins: 0 }]);
+  assert.deepEqual(alice.discard, []);
+  assert.equal(game.supplies.bank.large_investment, 3);
+  assert.equal(game.turn, 1);
+});
+
+test("you can only have one of each investment", () => {
+  const { game, alice } = newGame();
+  alice.coins = 100;
+  alice.investments = [{ cardId: "small_investment", coins: 0 }];
+  assert.equal(useBuilding(game, "a", "bank", "smallInvestment"), "You already have a Small Investment.");
+  assert.equal(alice.coins, 100);
+  assert.equal(useBuilding(game, "a", "bank", "largeInvestment"), null); // a different one is fine
+  assert.equal(alice.investments.length, 2);
+});
+
+test("you can't buy an investment you can't afford, or one the Bank has run out of", () => {
+  const { game, alice } = newGame();
+  alice.coins = 7;
+  assert.equal(useBuilding(game, "a", "bank", "smallInvestment"), "You can't afford that.");
+  alice.coins = 100;
+  game.supplies.bank.small_investment = 0;
+  assert.equal(useBuilding(game, "a", "bank", "smallInvestment"), "The Bank has no Small Investments left.");
+});
+
+test("at the end of each year: +3 coins on a small investment, +5 on a large one", () => {
+  const { game, alice } = newGame();
+  alice.investments = [{ cardId: "small_investment", coins: 0 }, { cardId: "large_investment", coins: 0 }];
+  for (const id of ["a", "b", "c", "d"]) pass(game, id);
+  assert.deepEqual(alice.investments, [{ cardId: "small_investment", coins: 3 }, { cardId: "large_investment", coins: 5 }]);
+  for (const id of ["b", "c", "d", "a"]) pass(game, id);
+  assert.deepEqual(alice.investments.map((i) => i.coins), [6, 10]);
+  assert.equal(alice.coins, 15); // the coins stay on the cards until you take them off
+});
+
+test("taking the coins off an investment: you get them, and you keep the investment", () => {
+  const { game, alice } = newGame();
+  alice.investments = [{ cardId: "small_investment", coins: 6 }, { cardId: "large_investment", coins: 10 }];
+  assert.equal(useBuilding(game, "a", "bank", "collect"), null);
+  assert.equal(game.pendingChoice.kind, "collectInvestment");
+  assert.equal(answerChoice(game, "a", { cardId: "large_investment" }), null);
+  assert.equal(alice.coins, 25);
+  assert.deepEqual(alice.investments, [{ cardId: "small_investment", coins: 6 }, { cardId: "large_investment", coins: 0 }]);
+  assert.equal(game.turn, 1);
+});
+
+test("you can't take coins off when none of your investments have any", () => {
+  const { game, alice } = newGame();
+  assert.equal(useBuilding(game, "a", "bank", "collect"), "None of your investments have coins on them.");
+  alice.investments = [{ cardId: "small_investment", coins: 0 }];
+  assert.equal(useBuilding(game, "a", "bank", "collect"), "None of your investments have coins on them.");
+});
+
+test("everyone can see each player's investments and the coins on them", () => {
+  const { game, alice } = newGame();
+  alice.investments = [{ cardId: "large_investment", coins: 5 }];
+  assert.deepEqual(viewFor(game, "b").players[0].investments, [{ cardId: "large_investment", coins: 5 }]);
 });

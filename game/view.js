@@ -43,6 +43,7 @@ function viewFor(game, viewerId) {
       inPlay: p.inPlay,
       setAside: p.setAside,
       drafted: p.drafted,
+      investments: p.investments,
       passed: p.passed,
     })),
   };

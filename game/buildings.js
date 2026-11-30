@@ -12,6 +12,7 @@
 //   name      the name shown on the board
 //   actions   what you can do there; an empty list means its actions aren't built yet
 //   sells     (optional) the cards for sale there, shown on the building
+//   showsTrash (optional) true = a "View trash" button on the building
 //
 // Each action has:
 //   id        a short name the code uses
@@ -22,6 +23,7 @@ module.exports = [
   {
     id: "midden",
     name: "Midden",
+    showsTrash: true, // a "View trash" button on the building, to look before choosing
     actions: [
       {
         id: "middenTrash",
@@ -41,7 +43,31 @@ module.exports = [
   {
     id: "bank",
     name: "Bank",
-    actions: [], // TODO
+    sells: "bank", // the investments (see the "bank" cards in cards.js)
+    actions: [
+      {
+        id: "smallInvestment",
+        label: "Buy a small investment (8 coins, grows 3 a year)",
+        // You can only have one Small Investment; it stays in front of you for the rest of the game.
+        effects: [
+          { type: "pay", resource: "coins", amount: 8 },
+          { type: "gainInvestment", card: "small_investment" },
+        ],
+      },
+      {
+        id: "largeInvestment",
+        label: "Buy a large investment (15 coins, grows 5 a year)",
+        effects: [
+          { type: "pay", resource: "coins", amount: 15 },
+          { type: "gainInvestment", card: "large_investment" },
+        ],
+      },
+      {
+        id: "collect",
+        label: "Take the coins off an investment",
+        effects: [{ type: "collectInvestment" }],
+      },
+    ],
   },
   {
     id: "stables",
