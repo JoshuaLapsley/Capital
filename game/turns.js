@@ -6,7 +6,7 @@
 const settings = require("./settings");
 const { log } = require("./state");
 const { getCard, buildDeck, shuffle } = require("./decks");
-const { runEffects } = require("./effects");
+const { runEffects, WAITING } = require("./effects");
 const { endYear } = require("./years");
 const { startDraft } = require("./draft");
 
@@ -39,6 +39,13 @@ function isTheirTurn(game, playerId) {
   return game.phase === "playing" && game.players[game.turn].id === playerId;
 }
 
+/** If someone is in the middle of a choice, the message to show anyone trying to do something else. */
+function waitingForChoice(game) {
+  if (!game.pendingChoice) return null;
+  const chooser = game.players.find((p) => p.id === game.pendingChoice.playerId);
+  return `Waiting for ${chooser.name} to choose.`;
+}
+
 /** Move to the next player who hasn't passed. If everyone has passed, the year ends. */
 function nextTurn(game) {
   if (game.phase !== "playing") return; // e.g. someone just won
@@ -56,6 +63,7 @@ function nextTurn(game) {
 
 /** Play the card at position `handIndex` in your hand. */
 function playCard(game, playerId, handIndex) {
+  if (waitingForChoice(game)) return waitingForChoice(game);
   if (!isTheirTurn(game, playerId)) return "It's not your turn.";
   const player = game.players[game.turn];
   const cardId = player.hand[handIndex];
@@ -67,15 +75,29 @@ function playCard(game, playerId, handIndex) {
   player.hand.splice(handIndex, 1);
   player.inPlay.push(cardId);
   log(game, `${player.name} played ${card.name}: ${card.whenPlayed.text}`);
-  runEffects(game, player, card.whenPlayed.effects, { cardId, cardName: card.name });
+  const result = runEffects(game, player, card.whenPlayed.effects, {
+    cardId,
+    cardName: card.name,
+    whenFinished: "endTurn",
+  });
 
+  // If the card asked the player to choose something, the turn stays open until they do.
+  // choices.js finishes the turn once they've chosen.
+  if (result === WAITING) return null;
+
+  finishTurn(game);
+  return null;
+}
+
+/** After an action is completely done: check whether someone won, then move to the next player. */
+function finishTurn(game) {
   checkForWinner(game);
   nextTurn(game);
-  return null;
 }
 
 /** Pass: you're done for the rest of this year. */
 function pass(game, playerId) {
+  if (waitingForChoice(game)) return waitingForChoice(game);
   if (!isTheirTurn(game, playerId)) return "It's not your turn.";
   const player = game.players[game.turn];
   player.passed = true;
@@ -97,4 +119,4 @@ function checkForWinner(game) {
   }
 }
 
-module.exports = { startGame, playCard, pass, isTheirTurn };
+module.exports = { startGame, playCard, pass, isTheirTurn, finishTurn, waitingForChoice };

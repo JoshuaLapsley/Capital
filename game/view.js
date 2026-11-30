@@ -14,6 +14,12 @@ function viewFor(game, viewerId) {
     firstPlayer: game.firstPlayer,
     winner: game.winner,
     draft: game.draft,
+    // Who has to choose something, and what. (The card's remaining steps stay on the server.)
+    pendingChoice: game.pendingChoice && {
+      playerId: game.pendingChoice.playerId,
+      kind: game.pendingChoice.kind,
+      prompt: game.pendingChoice.prompt,
+    },
     trash: game.trash,
     log: game.log,
     yearDeckSizes: {

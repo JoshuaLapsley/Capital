@@ -2,5 +2,6 @@ node_modules/
 dist/
 
 # Card images are copied to the server directly, not kept in the public repo.
-Cards/
-0-4/
+# (The leading / means "only the folder at the top of the project", so client/cards/ isn't ignored.)
+/Cards/
+/0-4/

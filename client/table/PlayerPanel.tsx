@@ -1,0 +1,45 @@
+// One player's box: their name, resources, how many cards they have,
+// and the cards they've drafted (during the draft) or played this year.
+
+import type { GameView, PlayerView } from "../types";
+import { OnlineDot } from "../common/OnlineDot";
+import { Resources } from "./Resources";
+import { CardView } from "../cards/CardView";
+
+interface PlayerPanelProps {
+  player: PlayerView;
+  phase: GameView["phase"];
+  isMe: boolean;
+  isTheirTurn: boolean;
+  online: boolean;
+}
+
+export function PlayerPanel({ player, phase, isMe, isTheirTurn, online }: PlayerPanelProps) {
+  const inDraft = phase === "draft";
+  const shownCards = inDraft ? player.drafted : player.inPlay;
+
+  return (
+    <div className={`panel player ${isTheirTurn ? "active" : ""}`}>
+      <div className="row">
+        <OnlineDot online={online} />
+        <strong>{player.name}</strong>
+        {isMe && <span className="muted">(you)</span>}
+        {player.passed && phase === "playing" && <span className="tag">passed</span>}
+      </div>
+
+      <Resources coins={player.coins} food={player.food} power={player.power} />
+
+      <div className="muted">
+        Hand {player.handSize} · Deck {player.deckSize} · Discard {player.discard.length}
+      </div>
+
+      <div className="muted small">{inDraft ? "Drafted:" : "In play this year:"}</div>
+      <div className="cards small">
+        {shownCards.length === 0 && <span className="muted small">none</span>}
+        {shownCards.map((cardId, i) => (
+          <CardView key={i} cardId={cardId} size="thumb" />
+        ))}
+      </div>
+    </div>
+  );
+}

@@ -16,6 +16,7 @@ const cards = require("./cards");
 const { createGame, addPlayer } = require("./game/state");
 const { startGame, playCard, pass } = require("./game/turns");
 const { draftPick } = require("./game/draft");
+const { answerChoice } = require("./game/choices");
 const { viewFor } = require("./game/view");
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -87,6 +88,7 @@ function resetGame() {
 //   { type: "draftPick", index }        pick a card from the draft
 //   { type: "playCard", index }         play a card from your hand
 //   { type: "pass" }                    pass for the rest of the year
+//   { type: "choose", handIndex }       answer a card's question, e.g. which card to trash
 //   { type: "reset" }                   start a new game with the same players
 //
 // Server -> browser:
@@ -131,6 +133,8 @@ function handle(socket, msg) {
       return playCard(game, playerId, msg.index);
     case "pass":
       return pass(game, playerId);
+    case "choose":
+      return answerChoice(game, playerId, { handIndex: msg.handIndex });
     case "reset":
       resetGame();
       return null;

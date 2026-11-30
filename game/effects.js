@@ -1,25 +1,42 @@
 // Carrying out card effects: the `effects` lists in cards.js.
 //
 // Each kind of effect from the list at the top of cards.js gets a case below.
-// Kinds that need things the game doesn't have yet (units, choices, battles...) are marked TODO:
+// Kinds that need things the game doesn't have yet (units, battles...) are marked TODO:
 // for now they only write a note in the log, so you can see they were skipped.
+//
+// Every effect finishes with one of three results:
+//   DONE     it happened (or there was nothing to do), carry on with the next step
+//   FAILED   it couldn't happen (e.g. not enough coins to pay), so stop: the steps after it don't happen
+//   WAITING  a player has to choose something first (see "pendingChoice" below), so pause here
 
 const { drawCards } = require("./decks");
 const { log } = require("./state");
 
+const DONE = "done";
+const FAILED = "failed";
+const WAITING = "waiting";
+
 /**
- * Carry out a list of effects for a player, in order.
+ * Carry out a list of effects for a player, in order. Returns DONE, FAILED or WAITING.
+ *
  * `info` holds extra details some effects need:
  *   cardId, cardName   the card whose effects these are (for "trashThis")
  *   inDraft            true while drafting (for "ifGainedInDraft")
- * Returns false if a step couldn't be done (e.g. not enough coins to pay), true otherwise.
+ *   whenFinished       what happens once all the effects are done, e.g. "endTurn"
+ *
+ * If a step has to wait for a choice, the steps after it are saved in game.pendingChoice.after,
+ * so they can carry on once the player has chosen (see choices.js).
  */
 function runEffects(game, player, effects, info = {}) {
-  for (const effect of effects) {
-    const ok = runEffect(game, player, effect, info);
-    if (!ok) return false;
+  for (let i = 0; i < effects.length; i++) {
+    const result = runEffect(game, player, effects[i], info);
+    if (result === WAITING) {
+      game.pendingChoice.after.push(...effects.slice(i + 1)); // remember what's left to do
+      return WAITING;
+    }
+    if (result === FAILED) return FAILED;
   }
-  return true;
+  return DONE;
 }
 
 function runEffect(game, player, effect, info) {
@@ -27,54 +44,86 @@ function runEffect(game, player, effect, info) {
     // ---- Resources and cards ----
     case "gain":
       player[effect.resource] += effect.amount;
-      return true;
+      return DONE;
 
     case "pay":
-      if (player[effect.resource] < effect.amount) return false; // can't afford it
+      if (player[effect.resource] < effect.amount) return FAILED; // can't afford it
       player[effect.resource] -= effect.amount;
-      return true;
+      return DONE;
 
     case "draw":
       drawCards(player, effect.amount);
-      return true;
+      return DONE;
 
     // ---- Conditions ----
     case "ifGainedInDraft":
       return runEffects(game, player, info.inDraft ? effect.then : effect.otherwise, info);
 
     case "forEach": {
+      // Do the steps once per thing counted, e.g. 3 units -> the steps 3 times in a row.
       const times = count(game, player, effect.count);
-      for (let i = 0; i < times; i++) runEffects(game, player, effect.effects, info);
-      return true;
+      const steps = [];
+      for (let i = 0; i < times; i++) steps.push(...effect.effects);
+      return runEffects(game, player, steps, info);
     }
 
-    // ---- Not built yet ----
-    case "strength": // TODO: needs battles
-    case "moveTotal": // TODO: needs units on the board
-    case "moveUnits": // TODO: needs units on the board
-    case "sendUnit": // TODO: needs units on the board
     // ---- Trashing ----
     case "trashThis": {
       // Remove the card being played from the player's cards, and put it in the trash.
       // It's normally in play (cards go into play before their effects happen).
       const removed = removeOneCard(player, info.cardId);
-      if (!removed) return false; // the card isn't there any more, so it can't be trashed
+      if (!removed) return FAILED; // the card isn't there any more, so it can't be trashed
       game.trash.push(info.cardId);
       log(game, `${player.name} trashed ${info.cardName}.`);
-      return true;
+      return DONE;
+    }
+
+    case "trashFromHand": {
+      // The player chooses a card from their hand to trash. If they did, the "then" steps happen.
+      if (player.hand.length === 0) {
+        log(game, `${player.name} has no cards in hand to trash.`);
+        return DONE; // nothing trashed, so the "then" steps are skipped
+      }
+      askChoice(game, player, {
+        kind: "trashFromHand",
+        prompt: "Choose a card from your hand to trash.",
+        ifChosen: effect.then || [],
+        info,
+      });
+      return WAITING;
     }
 
     // ---- Not built yet ----
-    case "trashFromHand": // TODO: needs the player to choose a card
+    // (These cases share one block on purpose: each of them just writes a note in the log.)
+    case "strength": // TODO: needs battles
+    case "moveTotal": // TODO: needs units on the board
+    case "moveUnits": // TODO: needs units on the board
+    case "sendUnit": // TODO: needs units on the board
     case "optional": // TODO: needs the player to choose yes or no
     case "playThis": // TODO
     case "setAside": // TODO
       log(game, `(Not built yet: "${effect.type}" effect was skipped.)`);
-      return true;
+      return DONE;
 
     default:
       throw new Error(`Unknown effect type "${effect.type}". Add it to cards.js's list and to effects.js.`);
   }
+}
+
+/**
+ * Pause the game to ask a player something. Nothing else can happen until they answer (see choices.js).
+ *
+ * game.pendingChoice = {
+ *   playerId   who has to choose
+ *   kind       what kind of question, e.g. "trashFromHand"
+ *   prompt     the sentence shown on their screen
+ *   ifChosen   steps that happen only if they chose something (e.g. Scraps' "+2 Coins if you did")
+ *   after      steps that were still to come after this one; they always carry on
+ *   info       the card's details, so the remaining steps can carry on as if nothing paused
+ * }
+ */
+function askChoice(game, player, { kind, prompt, ifChosen, info }) {
+  game.pendingChoice = { playerId: player.id, kind, prompt, ifChosen, after: [], info };
 }
 
 /**
@@ -104,4 +153,4 @@ function count(game, player, what) {
   }
 }
 
-module.exports = { runEffects };
+module.exports = { runEffects, DONE, FAILED, WAITING };

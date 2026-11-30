@@ -1,0 +1,55 @@
+// Answering a choice a card asked for.
+//
+// When an effect needs a player to decide something (e.g. Scraps: "Trash a card from your hand"),
+// effects.js pauses the game and saves the question in game.pendingChoice. The player's screen
+// shows the question, they click their answer, and the server calls answerChoice() below.
+//
+// answerChoice() then:
+//   1. checks the answer is allowed
+//   2. does what they chose (e.g. trashes the card)
+//   3. carries on with the card's remaining steps (e.g. +2 Coins)
+//   4. finishes the turn, unless another choice comes up along the way
+
+const { log } = require("./state");
+const { getCard } = require("./decks");
+const { runEffects, WAITING } = require("./effects");
+const { finishTurn } = require("./turns");
+
+/**
+ * A player answers the pending choice. `answer` depends on the kind of choice:
+ *   trashFromHand:  { handIndex }   the position in their hand of the card to trash
+ * Returns an error message, or null if it worked.
+ */
+function answerChoice(game, playerId, answer) {
+  const choice = game.pendingChoice;
+  if (!choice) return "There's nothing to choose right now.";
+  if (choice.playerId !== playerId) return "It's not your choice.";
+  const player = game.players.find((p) => p.id === playerId);
+
+  // 1 + 2: check the answer and do it.
+  let stepsNext;
+  switch (choice.kind) {
+    case "trashFromHand": {
+      const cardId = player.hand[answer.handIndex];
+      if (cardId === undefined) return "You don't have that card.";
+      player.hand.splice(answer.handIndex, 1);
+      game.trash.push(cardId);
+      log(game, `${player.name} trashed ${getCard(cardId).name}.`);
+      stepsNext = [...choice.ifChosen, ...choice.after]; // they did trash one, so the "if you did" steps happen
+      break;
+    }
+    default:
+      throw new Error(`Unknown kind of choice "${choice.kind}"`);
+  }
+
+  // 3: the question is answered; carry on with the card's remaining steps.
+  game.pendingChoice = null;
+  const result = runEffects(game, player, stepsNext, choice.info);
+  if (result === WAITING) return null; // another choice came up; wait for that one too
+
+  // 4: everything is done.
+  if (choice.info.whenFinished === "endTurn") finishTurn(game);
+  return null;
+}
+
+module.exports = { answerChoice };

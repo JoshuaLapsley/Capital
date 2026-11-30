@@ -35,10 +35,18 @@ export interface GameView {
   firstPlayer: number;
   winner: string | null;
   draft: { round: number; pool: string[]; picksLeft: number[] } | null;
+  pendingChoice: PendingChoice | null; // a card is waiting for a player to choose something
   trash: string[];
   log: string[];
   yearDeckSizes: Record<string, number>;
   players: PlayerView[];
+}
+
+/** A question a card is asking a player, e.g. Scraps: "Choose a card from your hand to trash." */
+export interface PendingChoice {
+  playerId: string; // who has to choose
+  kind: "trashFromHand";
+  prompt: string; // the question, as shown on screen
 }
 
 // Messages the browser sends to the server.
@@ -49,4 +57,8 @@ export type Action =
   | { type: "draftPick"; index: number }
   | { type: "playCard"; index: number }
   | { type: "pass" }
+  | { type: "choose"; handIndex: number }
   | { type: "reset" };
+
+/** The function components use to send an action to the server. */
+export type Send = (action: Action) => void;

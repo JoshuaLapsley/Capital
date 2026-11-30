@@ -1,0 +1,39 @@
+// The game table, used for the draft, the years of play, and the end of the game.
+// It's made of these parts, top to bottom:
+//   StatusBar   - the year, whose turn it is, and the deck sizes
+//   DraftPool   - the cards out to pick from (only during the draft)
+//   ChoicePrompt - the question, when a card asks a player to choose something
+//   PlayerList  - each player's resources and cards
+//   GameLog     - what's happened so far
+//   HandDock    - your hand, fixed to the bottom of the screen
+
+import type { GameView, PlayerView, Send } from "../types";
+import { isMyTurn } from "../gameHelpers";
+import { StatusBar } from "../table/StatusBar";
+import { DraftPool } from "../table/DraftPool";
+import { ChoicePrompt } from "../table/ChoicePrompt";
+import { PlayerList } from "../table/PlayerList";
+import { GameLog } from "../table/GameLog";
+import { HandDock } from "../table/HandDock";
+
+interface TableScreenProps {
+  game: GameView;
+  me: PlayerView;
+  connected: string[];
+  send: Send;
+}
+
+export function TableScreen({ game, me, connected, send }: TableScreenProps) {
+  const myTurn = isMyTurn(game, me);
+
+  return (
+    <div className="table">
+      <StatusBar game={game} me={me} />
+      {game.phase === "draft" && <DraftPool game={game} myPick={myTurn} send={send} />}
+      <ChoicePrompt game={game} me={me} />
+      <PlayerList game={game} me={me} connected={connected} />
+      <GameLog lines={game.log} />
+      <HandDock game={game} me={me} myTurn={myTurn} send={send} />
+    </div>
+  );
+}
