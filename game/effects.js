@@ -9,7 +9,7 @@
 //   FAILED   it couldn't happen (e.g. not enough coins to pay), so stop: the steps after it don't happen
 //   WAITING  a player has to choose something first (see "pendingChoice" below), so pause here
 
-const { drawCards } = require("./decks");
+const { drawCards, getCard } = require("./decks");
 const { log } = require("./state");
 
 const DONE = "done";
@@ -111,12 +111,29 @@ function runEffect(game, player, effect, info) {
       return WAITING;
     }
 
+    // ---- Buying ----
+    case "buyCard": {
+      // The player chooses a card to buy from a stock (e.g. the Stables). See choices.js for the buying.
+      if (cardsYouCanBuy(game, player, effect.from).length === 0) {
+        log(game, `${player.name} can't afford anything at the ${effect.from}.`);
+        return DONE;
+      }
+      askChoice(game, player, {
+        kind: "buyCard",
+        prompt: `Choose a card to buy from the ${effect.from}. It goes into your discard pile.`,
+        details: { from: effect.from },
+        info,
+      });
+      return WAITING;
+    }
+
     // ---- Not built yet ----
     // (These cases share one block on purpose: each of them just writes a note in the log.)
     case "strength": // TODO: needs battles
     case "moveTotal": // TODO: needs units on the board
     case "moveUnits": // TODO: needs units on the board
     case "sendUnit": // TODO: needs units on the board
+    case "moveAnywhere": // TODO: needs units on the board
     case "optional": // TODO: needs the player to choose yes or no
     case "playThis": // TODO
     case "setAside": // TODO
@@ -172,6 +189,12 @@ function removeOneCard(player, cardId) {
   return false;
 }
 
+/** The cards in a stock (e.g. "stables") that are still in stock and that the player can afford. */
+function cardsYouCanBuy(game, player, from) {
+  const supply = game.supplies[from] || {};
+  return Object.keys(supply).filter((cardId) => supply[cardId] > 0 && getCard(cardId).cost <= player.coins);
+}
+
 /** Count things for "forEach" effects. */
 function count(game, player, what) {
   switch (what) {
@@ -184,4 +207,4 @@ function count(game, player, what) {
   }
 }
 
-module.exports = { runEffects, DONE, FAILED, WAITING };
+module.exports = { runEffects, cardsYouCanBuy, DONE, FAILED, WAITING };

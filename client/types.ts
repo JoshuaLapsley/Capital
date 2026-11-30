@@ -17,6 +17,7 @@ export interface Building {
   id: string;
   name: string;
   actions: BuildingAction[]; // empty = not built yet
+  sells?: string; // the stock of cards for sale here, e.g. "stables"
 }
 
 export interface BuildingAction {
@@ -49,6 +50,7 @@ export interface GameView {
   winner: string | null;
   draft: { round: number; pool: string[]; picksLeft: number[] } | null;
   buildingActionsLeft: Record<string, number>; // building id -> uses left this year
+  supplies: Record<string, Record<string, number>>; // e.g. { stables: { colt: 5, mare: 3 } }: cards for sale, and how many are left
   pendingChoice: PendingChoice | null; // a card is waiting for a player to choose something
   trash: string[];
   log: string[];
@@ -59,9 +61,9 @@ export interface GameView {
 /** A question a card is asking a player, e.g. Scraps: "Choose a card from your hand to trash." */
 export interface PendingChoice {
   playerId: string; // who has to choose
-  kind: "trashFromHand" | "exchange";
+  kind: "trashFromHand" | "exchange" | "buyCard";
   prompt: string; // the question, as shown on screen
-  details: ExchangeDetails | Record<string, never>; // extra info for some kinds of question
+  details: ExchangeDetails | BuyCardDetails | Record<string, never>; // extra info for some kinds of question
 }
 
 /** For "exchange" questions, e.g. the Bakery: spend between min and max coins, get `rate` food for each. */
@@ -71,6 +73,11 @@ export interface ExchangeDetails {
   rate: number; // how many you get for each one you give
   min: number;
   max: number;
+}
+
+/** For "buyCard" questions, e.g. the Stables: which stock you're buying from. */
+export interface BuyCardDetails {
+  from: string; // e.g. "stables"
 }
 
 // Messages the browser sends to the server.
@@ -86,6 +93,7 @@ export type Action =
   | { type: "choose"; handIndex: number }
   | { type: "choose"; skip: true }
   | { type: "choose"; amount: number }
+  | { type: "choose"; cardId: string }
   | { type: "reset" };
 
 /** The function components use to send an action to the server. */

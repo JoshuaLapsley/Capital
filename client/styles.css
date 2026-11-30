@@ -92,3 +92,11 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 .sidebar .player .muted { font-size: 13px; }
 .sidebar .player .cards.small { gap: 4px; }
 .sidebar .card.thumb { width: 30px; }
+
+/* Cards for sale (e.g. the Stables) */
+.supply { display: flex; gap: 6px; flex-wrap: wrap; }
+.supply-card { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.supply-card.sold-out { opacity: .35; }
+.choice.buy { flex-direction: column; align-items: stretch; }
+.for-sale { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.for-sale .small { font-weight: 600; }

@@ -21,6 +21,7 @@ function createGame() {
     draft: null, // during the draft: { round, pool (the cards out), picksLeft (who picks next, in order) }
     buildingActionsLeft: {}, // e.g. { city_center: 2, bank: 1, ... }; refilled at the start of each year
     pendingChoice: null, // when a card asks a player to choose something; nothing else happens until they do
+    supplies: {}, // face-up stocks to buy from, e.g. { stables: { colt: 5, mare: 3, ... } }
     trash: [], // cards removed from the game
     winner: null, // the id of the winning player, once someone wins
     log: [], // a written history of what happened, newest last

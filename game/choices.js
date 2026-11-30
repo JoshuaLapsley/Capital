@@ -20,6 +20,8 @@ const { finishTurn } = require("./turns");
  *   trashFromHand:  { handIndex }   the position in their hand of the card to trash
  *                   { skip: true }  don't trash anything (so the "if you did" steps don't happen)
  *   exchange:       { amount }      how many to spend, e.g. 3 coins at the Bakery
+ *   buyCard:        { cardId }      which card to buy, e.g. "colt" at the Stables
+ *                   { skip: true }  don't buy anything
  * Returns an error message, or null if it worked.
  */
 function answerChoice(game, playerId, answer) {
@@ -55,6 +57,29 @@ function answerChoice(game, playerId, answer) {
       player[get] += amount * rate;
       log(game, `${player.name} spent ${amount} ${give} for ${amount * rate} ${get}.`);
       stepsNext = choice.after;
+      break;
+    }
+    case "buyCard": {
+      // e.g. the Stables: pay the card's cost, and it goes into your discard pile.
+      if (answer.skip) {
+        log(game, `${player.name} chose not to buy anything.`);
+        stepsNext = choice.after;
+        break;
+      }
+      const supply = game.supplies[choice.details.from];
+      const cardId = answer.cardId;
+      if (!supply || !(cardId in supply)) return "That card isn't for sale here.";
+      if (supply[cardId] <= 0) return "There are none of those left.";
+      const card = getCard(cardId);
+      if (player.coins < card.cost) return `${card.name} costs ${card.cost} coins.`;
+
+      player.coins -= card.cost;
+      supply[cardId]--; // one fewer left in the stock
+      player.discard.push(cardId); // bought cards go into your discard pile
+      log(game, `${player.name} bought ${card.name} for ${card.cost} coins.`);
+
+      // Buying counts as gaining the card, so its "When gained" effect happens next, then anything left over.
+      stepsNext = [...card.whenGained.effects, ...choice.after];
       break;
     }
     default:

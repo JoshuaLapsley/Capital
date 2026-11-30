@@ -15,6 +15,7 @@ function viewFor(game, viewerId) {
     winner: game.winner,
     draft: game.draft,
     buildingActionsLeft: game.buildingActionsLeft,
+    supplies: game.supplies,
     // Who has to choose something, and what. (The card's remaining steps stay on the server.)
     pendingChoice: game.pendingChoice && {
       playerId: game.pendingChoice.playerId,

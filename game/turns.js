@@ -5,8 +5,8 @@
 
 const settings = require("./settings");
 const { log } = require("./state");
-const { getCard, buildDeck, shuffle } = require("./decks");
-const { runEffects, WAITING } = require("./effects");
+const { getCard, buildDeck, buildSupply, shuffle } = require("./decks");
+const { runEffects, cardsYouCanBuy, WAITING } = require("./effects");
 const { endYear } = require("./years");
 const { startDraft, dealRandomCards } = require("./draft");
 const buildings = require("./buildings");
@@ -25,6 +25,9 @@ function startGame(game, { randomCards = false } = {}) {
   for (const deckName of Object.keys(game.yearDecks)) {
     game.yearDecks[deckName] = shuffle(buildDeck(deckName));
   }
+
+  // Fill the Stables with its cards (5 of each).
+  game.supplies = { stables: buildSupply("stables") };
 
   // Everyone gets their own shuffled starting deck.
   for (const player of game.players) {
@@ -126,7 +129,7 @@ function useBuilding(game, playerId, buildingId, actionId) {
   const action = building.actions.find((a) => a.id === actionId);
   if (!action) return `${building.name} doesn't have that action.`;
   if (game.buildingActionsLeft[building.id] <= 0) return `${building.name} has no actions left this year.`;
-  if (!canAfford(player, action.effects)) return "You can't afford that.";
+  if (!canAfford(game, player, action.effects)) return "You can't afford that.";
 
   // Use up one of the building's actions for this year, then do what the action says.
   game.buildingActionsLeft[building.id]--;
@@ -142,12 +145,14 @@ function useBuilding(game, playerId, buildingId, actionId) {
  * Can the player pay for these effects? (Checked first, so nothing happens if they can't.)
  *   "pay" steps cost their amount.
  *   "exchange" steps (like the Bakery) need at least 1 of what you give, or there's nothing to spend.
+ *   "buyCard" steps (like the Stables) need at least one card you can afford that's still in stock.
  */
-function canAfford(player, effects) {
+function canAfford(game, player, effects) {
   const cost = {};
   for (const effect of effects) {
     if (effect.type === "pay") cost[effect.resource] = (cost[effect.resource] || 0) + effect.amount;
     if (effect.type === "exchange") cost[effect.give] = (cost[effect.give] || 0) + 1;
+    if (effect.type === "buyCard" && cardsYouCanBuy(game, player, effect.from).length === 0) return false;
   }
   return Object.entries(cost).every(([resource, amount]) => player[resource] >= amount);
 }

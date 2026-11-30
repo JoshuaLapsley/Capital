@@ -25,6 +25,7 @@ export function BuildingList({ game, me, buildings, myTurn, send }: BuildingList
             key={building.id}
             building={building}
             usesLeft={game.buildingActionsLeft[building.id] ?? 0}
+            stock={building.sells ? game.supplies[building.sells] : undefined}
             me={me}
             canAct={canAct}
             send={send}

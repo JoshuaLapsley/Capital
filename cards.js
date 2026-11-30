@@ -3,7 +3,7 @@
 // Each card has:
 //   id          a short name the code uses (lowercase, no spaces)
 //   name        the name printed on the card
-//   deck        which deck it belongs to: "starting", "year 0-4", "year 5-8" or "year 9+"
+//   deck        which deck it belongs to: "starting", "stables", "year 0-4", "year 5-8" or "year 9+"
 //   type        "action" or "battle"
 //   cost        the number in the circle on the card, or null if there isn't one
 //   copies      how many of this card are in its deck
@@ -31,6 +31,8 @@
 //
 // Moving units
 //   { type: "moveTotal", totalSpaces: 5 }            move your units, up to 5 spaces in total, split however you like
+//   { type: "moveTotal", totalSpaces: 20, units: 2 } the same, but with at most 2 units
+//   { type: "moveAnywhere", units: 1 }               move a unit to any space on the board
 //   { type: "moveUnits", units: 2, spaces: 5 }       move up to 2 units, each up to 5 spaces
 //   { type: "sendUnit", from: "...", to: "..." }     move one unit from one place straight to another
 //
@@ -57,6 +59,10 @@
 //   { type: "ifGainedInDraft", then: [...], otherwise: [...] }
 //                                                    one set of steps if the card was gained in the draft,
 //                                                    the other set if it was gained any other time
+//
+// Buying
+//   { type: "buyCard", from: "stables" }             choose a card from a stock (e.g. the Stables), pay its cost,
+//                                                    and it goes into your discard pile
 //
 // Exchanging
 //   { type: "exchange", give: "coins", get: "food", rate: 2 }
@@ -142,6 +148,94 @@ module.exports = [
     },
     image: "Cards/Starting Cards/Sword.png",
   },
+
+  // ---------- Stables cards (bought at the Stables building) ----------
+  {
+    id: "colt",
+    name: "Colt",
+    deck: "stables",
+    type: "action",
+    cost: 3,
+    copies: 5, // in the Stables
+    whenGained: {
+      text: "—",
+      effects: [],
+    },
+    whenPlayed: {
+      text: "Move a total of 12 spaces.",
+      effects: [{ type: "moveTotal", totalSpaces: 12 }],
+    },
+    image: "Cards/Stables/Colt.png",
+  },
+  {
+    id: "stallion",
+    name: "Stallion",
+    deck: "stables",
+    type: "action",
+    cost: 5,
+    copies: 5, // in the Stables
+    whenGained: {
+      text: "—",
+      effects: [],
+    },
+    whenPlayed: {
+      text: "Move a total of 15 spaces.",
+      effects: [{ type: "moveTotal", totalSpaces: 15 }],
+    },
+    image: "Cards/Stables/Stallion.png",
+  },
+  {
+    id: "clydesdale",
+    name: "Clydesdale",
+    deck: "stables",
+    type: "action",
+    cost: 8,
+    copies: 5, // in the Stables
+    whenGained: {
+      text: "—",
+      effects: [],
+    },
+    whenPlayed: {
+      text: "Move a total of 18 spaces.",
+      effects: [{ type: "moveTotal", totalSpaces: 18 }],
+    },
+    image: "Cards/Stables/Clydesdale.png",
+  },
+  {
+    id: "mare",
+    name: "Mare",
+    deck: "stables",
+    type: "action",
+    cost: 8,
+    copies: 5, // in the Stables
+    whenGained: {
+      text: "—",
+      effects: [],
+    },
+    whenPlayed: {
+      text: "Move two units a total of 20 spaces.",
+      effects: [{ type: "moveTotal", totalSpaces: 20, units: 2 }],
+    },
+    image: "Cards/Stables/Mare.png",
+  },
+  {
+    id: "mustang",
+    name: "Mustang",
+    deck: "stables",
+    type: "action",
+    cost: 10,
+    copies: 5, // in the Stables
+    whenGained: {
+      text: "—",
+      effects: [],
+    },
+    whenPlayed: {
+      text: "Move a unit anywhere.",
+      effects: [{ type: "moveAnywhere", units: 1 }],
+    },
+    image: "Cards/Stables/Mustang.png",
+  },
+
 
   // ---------- Year 0-4 cards ----------
   {

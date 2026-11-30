@@ -11,6 +11,7 @@
 //   id        a short name the code uses
 //   name      the name shown on the board
 //   actions   what you can do there; an empty list means its actions aren't built yet
+//   sells     (optional) the cards for sale there, shown on the building
 //
 // Each action has:
 //   id        a short name the code uses
@@ -39,7 +40,15 @@ module.exports = [
   {
     id: "stables",
     name: "Stables",
-    actions: [], // TODO
+    sells: "stables", // the cards for sale here (see the "stables" cards in cards.js)
+    actions: [
+      {
+        id: "buy",
+        label: "Buy a horse",
+        // The player chooses one of the Stables' cards, pays its cost, and it goes into their discard pile.
+        effects: [{ type: "buyCard", from: "stables" }],
+      },
+    ],
   },
   {
     id: "city_center",

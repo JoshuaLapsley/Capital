@@ -494,3 +494,72 @@ test("random starting cards: everyone has 10 cards (6 starting + 4 from Year 0-4
   }
   assert.equal(game.yearDecks["year 0-4"].length, 50 - 16); // 4 cards each left the deck
 });
+
+// ---- The Stables: buy a horse; it goes into your discard pile ----
+
+test("the Stables start with 5 of each of its 5 cards", () => {
+  const { game } = newGame();
+  assert.deepEqual(game.supplies.stables, { colt: 5, stallion: 5, clydesdale: 5, mare: 5, mustang: 5 });
+});
+
+test("using the Stables asks which card to buy, and nobody else can act meanwhile", () => {
+  const { game } = newGame();
+  assert.equal(useBuilding(game, "a", "stables", "buy"), null);
+  assert.equal(game.pendingChoice.kind, "buyCard");
+  assert.equal(game.pendingChoice.details.from, "stables");
+  assert.equal(pass(game, "b"), "Waiting for Alice to choose.");
+});
+
+test("buying a Colt: pay 3 coins, it goes into your discard pile, and the Stables have one fewer", () => {
+  const { game, alice } = newGame();
+  alice.discard = [];
+  useBuilding(game, "a", "stables", "buy");
+  assert.equal(answerChoice(game, "a", { cardId: "colt" }), null);
+  assert.equal(alice.coins, 12);
+  assert.deepEqual(alice.discard, ["colt"]);
+  assert.equal(game.supplies.stables.colt, 4);
+  assert.equal(game.buildingActionsLeft.stables, 1);
+  assert.equal(game.pendingChoice, null);
+  assert.equal(game.turn, 1); // Bob's turn
+});
+
+test("you can't buy a card you can't afford; the choice stays open", () => {
+  const { game, alice } = newGame();
+  alice.coins = 9;
+  useBuilding(game, "a", "stables", "buy");
+  assert.equal(answerChoice(game, "a", { cardId: "mustang" }), "Mustang costs 10 coins.");
+  assert.equal(alice.coins, 9);
+  assert.equal(game.supplies.stables.mustang, 5);
+  assert.notEqual(game.pendingChoice, null);
+});
+
+test("you can't buy a card that's sold out, or one the Stables don't sell", () => {
+  const { game } = newGame();
+  game.supplies.stables.colt = 0;
+  useBuilding(game, "a", "stables", "buy");
+  assert.equal(answerChoice(game, "a", { cardId: "colt" }), "There are none of those left.");
+  assert.equal(answerChoice(game, "a", { cardId: "pickaxe" }), "That card isn't for sale here.");
+});
+
+test("you can choose not to buy anything: no coins spent, and the turn moves on", () => {
+  const { game, alice } = newGame();
+  useBuilding(game, "a", "stables", "buy");
+  assert.equal(answerChoice(game, "a", { skip: true }), null);
+  assert.equal(alice.coins, 15);
+  assert.equal(game.turn, 1);
+});
+
+test("with fewer coins than the cheapest horse, you can't use the Stables (so you don't waste it)", () => {
+  const { game, alice } = newGame();
+  alice.coins = 2; // the Colt costs 3
+  assert.equal(useBuilding(game, "a", "stables", "buy"), "You can't afford that.");
+  assert.equal(game.buildingActionsLeft.stables, 2);
+  assert.equal(game.turn, 0);
+});
+
+test("a bought horse can be drawn and played later (its movement isn't built yet)", () => {
+  const { game, alice } = newGame();
+  alice.hand = ["stallion"];
+  assert.equal(playCard(game, "a", 0), null);
+  assert.deepEqual(alice.inPlay, ["stallion"]);
+});

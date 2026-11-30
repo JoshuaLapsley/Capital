@@ -19,6 +19,18 @@ function buildDeck(deckName) {
   return list;
 }
 
+/**
+ * A face-up stock of cards that players can buy from, as card id -> how many are left.
+ * e.g. buildSupply("stables") -> { colt: 5, stallion: 5, clydesdale: 5, mare: 5, mustang: 5 }
+ */
+function buildSupply(deckName) {
+  const supply = {};
+  for (const card of cards) {
+    if (card.deck === deckName) supply[card.id] = card.copies;
+  }
+  return supply;
+}
+
 /** Shuffle a list into a random order (in place), and return it. */
 function shuffle(list) {
   for (let i = list.length - 1; i > 0; i--) {
@@ -47,4 +59,4 @@ function drawCards(player, count) {
   return drawn;
 }
 
-module.exports = { getCard, buildDeck, shuffle, drawCards };
+module.exports = { getCard, buildDeck, buildSupply, shuffle, drawCards };
