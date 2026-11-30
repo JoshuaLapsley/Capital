@@ -1,4 +1,6 @@
-// Waiting for 4 players. Shows the 4 seats, and a Start button once they're all filled.
+// Waiting for 4 players. Shows the 4 seats, and the Start buttons once they're all filled:
+//   "Start game"                                  -> the opening draft first
+//   "Start game with random starting cards."      -> skip the draft; everyone gets 4 random Year 0-4 cards
 
 import type { GameView, PlayerView, Send } from "../types";
 import { OnlineDot } from "../common/OnlineDot";
@@ -35,6 +37,9 @@ export function LobbyScreen({ game, me, connected, send }: LobbyScreenProps) {
       <div className="row">
         <button onClick={() => send({ type: "start" })} disabled={!full}>
           Start game
+        </button>
+        <button onClick={() => send({ type: "startRandom" })} disabled={!full}>
+          Start game with random starting cards.
         </button>
         <button className="quiet" onClick={() => send({ type: "leave" })}>
           Leave

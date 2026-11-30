@@ -29,6 +29,27 @@ function startDraft(game) {
   startRound(game, 1);
 }
 
+/** How many cards each player ends up with from the draft (4). */
+const CARDS_PER_PLAYER = PICK_ORDER.flat().length / settings.players;
+
+/**
+ * A quicker start, instead of the draft: each player gets 4 random cards from the Year 0-4 deck.
+ * Like drafting, getting a card counts as gaining it (e.g. Potato: +12 Food). Then year 0 begins.
+ */
+function dealRandomCards(game) {
+  const deck = game.yearDecks["year 0-4"]; // already shuffled, so the top cards are random
+  for (const player of game.players) {
+    for (let i = 0; i < CARDS_PER_PLAYER; i++) {
+      const cardId = deck.shift();
+      const card = getCard(cardId);
+      player.drafted.push(cardId);
+      runEffects(game, player, card.whenGained.effects, { cardId, cardName: card.name, inDraft: true });
+    }
+    log(game, `${player.name} got ${player.drafted.map((id) => getCard(id).name).join(", ")}.`);
+  }
+  endDraft(game); // shuffles each player's 4 cards into their deck and begins year 0
+}
+
 /** Put out 10 cards from the Year 0-4 deck, and set who picks in what order. */
 function startRound(game, round) {
   const deck = game.yearDecks["year 0-4"];
@@ -93,4 +114,4 @@ function endDraft(game) {
   beginYear(game);
 }
 
-module.exports = { startDraft, draftPick };
+module.exports = { startDraft, dealRandomCards, draftPick };

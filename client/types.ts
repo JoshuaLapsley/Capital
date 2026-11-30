@@ -78,6 +78,7 @@ export type Action =
   | { type: "join"; name: string; playerId?: string }
   | { type: "leave" }
   | { type: "start" }
+  | { type: "startRandom" }
   | { type: "draftPick"; index: number }
   | { type: "playCard"; index: number }
   | { type: "useBuilding"; building: string; action: string }

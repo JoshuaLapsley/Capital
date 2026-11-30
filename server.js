@@ -108,6 +108,7 @@ function resetGame() {
 //   { type: "join", name, playerId? }   join the game (or rejoin with your id after a refresh)
 //   { type: "leave" }                   leave, while still in the lobby
 //   { type: "start" }                   start the game (needs 4 players)
+//   { type: "startRandom" }             start the game, skipping the draft: everyone gets 4 random Year 0-4 cards
 //   { type: "draftPick", index }        pick a card from the draft
 //   { type: "playCard", index }         play a card from your hand
 //   { type: "useBuilding", building, action }   take an action at a building, e.g. "city_center", "power"
@@ -154,6 +155,8 @@ function handle(socket, msg) {
       return null;
     case "start":
       return startGame(game);
+    case "startRandom":
+      return startGame(game, { randomCards: true });
     case "draftPick":
       return draftPick(game, playerId, msg.index);
     case "playCard":

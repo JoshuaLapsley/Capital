@@ -8,12 +8,16 @@ const { log } = require("./state");
 const { getCard, buildDeck, shuffle } = require("./decks");
 const { runEffects, WAITING } = require("./effects");
 const { endYear } = require("./years");
-const { startDraft } = require("./draft");
+const { startDraft, dealRandomCards } = require("./draft");
 const buildings = require("./buildings");
 
 // ---------- Starting the game ----------
 
-function startGame(game) {
+/**
+ * Start the game. Normally the opening draft comes first.
+ * With { randomCards: true }, each player gets 4 random Year 0-4 cards instead, and year 0 starts straight away.
+ */
+function startGame(game, { randomCards = false } = {}) {
   if (game.phase !== "lobby") return "The game has already started.";
   if (game.players.length !== settings.players) return `The game needs exactly ${settings.players} players.`;
 
@@ -29,8 +33,9 @@ function startGame(game) {
 
   log(game, "The game has started.");
 
-  // The opening draft comes first. Year 0 begins when it's over (see draft.js).
-  startDraft(game);
+  // The opening draft comes first (or random cards instead). Year 0 begins when it's over (see draft.js).
+  if (randomCards) dealRandomCards(game);
+  else startDraft(game);
   return null;
 }
 

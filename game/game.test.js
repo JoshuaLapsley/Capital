@@ -465,3 +465,32 @@ test("everyone sees what Alice is deciding at the Bakery", () => {
   const bobsView = viewFor(game, "b");
   assert.deepEqual(bobsView.pendingChoice.details, { give: "coins", get: "food", rate: 2, min: 1, max: 15 });
 });
+
+// ---- Quick start: random starting cards instead of the draft ----
+
+function newGameWithRandomCards() {
+  const game = createGame();
+  for (const [id, name] of [["a", "Alice"], ["b", "Bob"], ["c", "Cat"], ["d", "Dan"]]) addPlayer(game, id, name);
+  assert.equal(startGame(game, { randomCards: true }), null);
+  return game;
+}
+
+test("random starting cards: no draft, year 0 starts straight away", () => {
+  const game = newGameWithRandomCards();
+  assert.equal(game.phase, "playing");
+  assert.equal(game.year, 0);
+  assert.equal(game.draft, null);
+  assert.equal(game.turn, 0);
+});
+
+test("random starting cards: everyone has 10 cards (6 starting + 4 from Year 0-4), and draws 5", () => {
+  const game = newGameWithRandomCards();
+  for (const player of game.players) {
+    const all = [...player.hand, ...player.deck];
+    assert.equal(all.length, 10);
+    assert.equal(player.hand.length, 5);
+    const yearCards = all.filter((id) => !["horse", "mine", "rake", "sword"].includes(id));
+    assert.equal(yearCards.length, 4);
+  }
+  assert.equal(game.yearDecks["year 0-4"].length, 50 - 16); // 4 cards each left the deck
+});
