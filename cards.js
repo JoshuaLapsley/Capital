@@ -64,6 +64,9 @@
 //   { type: "buyCard", from: "stables" }             choose a card from a stock (e.g. the Stables), pay its cost,
 //                                                    and it goes into your discard pile
 //
+//   { type: "gainFromTrash" }                        choose a card from the trash and gain it for free
+//                                                    (it goes into your discard pile)
+//
 // Exchanging
 //   { type: "exchange", give: "coins", get: "food", rate: 2 }
 //                                                    the player chooses how many coins to spend;

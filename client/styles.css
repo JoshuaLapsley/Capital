@@ -100,3 +100,13 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 .choice.buy { flex-direction: column; align-items: stretch; }
 .for-sale { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .for-sale .small { font-weight: 600; }
+
+/* Undo / New game buttons at the top */
+.header-buttons { margin-left: auto; display: flex; gap: 8px; }
+header .header-buttons button { margin-left: 0; }
+
+/* View trash: a panel that opens below the button */
+.trash-viewer { position: relative; margin-left: auto; }
+.trash-panel { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: min(520px, 90vw); box-shadow: 0 8px 24px rgba(0,0,0,.2); }
+.trash-panel .row { justify-content: space-between; }
+.trash-panel .card.thumb { width: 60px; }

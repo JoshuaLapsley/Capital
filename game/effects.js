@@ -127,6 +127,20 @@ function runEffect(game, player, effect, info) {
       return WAITING;
     }
 
+    case "gainFromTrash": {
+      // The player chooses a card from the trash to gain for free. See choices.js.
+      if (game.trash.length === 0) {
+        log(game, "The trash is empty, so there's nothing to gain.");
+        return DONE;
+      }
+      askChoice(game, player, {
+        kind: "gainFromTrash",
+        prompt: "Choose a card from the trash to gain for free. It goes into your discard pile.",
+        info,
+      });
+      return WAITING;
+    }
+
     // ---- Not built yet ----
     // (These cases share one block on purpose: each of them just writes a note in the log.)
     case "strength": // TODO: needs battles

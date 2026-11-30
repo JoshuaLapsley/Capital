@@ -128,7 +128,7 @@ test("after the draft: everyone has 10 cards, 2 unused cards went back again, an
     assert.equal(player.hand.length, 5);
     assert.deepEqual(player.drafted, []);
   }
-  assert.equal(game.yearDecks["year 0-4"].length, 50 - 16); // only the 16 picked cards left the deck
+  assert.equal(game.yearDecks["year 0-4"].length, 50 - 16 - 5); // the 16 picked cards, and 5 dealt to the Market
   assert.equal(game.phase, "playing");
   assert.equal(game.year, 0);
   assert.equal(game.turn, 0); // Alice goes first
@@ -492,7 +492,7 @@ test("random starting cards: everyone has 10 cards (6 starting + 4 from Year 0-4
     const yearCards = all.filter((id) => !["horse", "mine", "rake", "sword"].includes(id));
     assert.equal(yearCards.length, 4);
   }
-  assert.equal(game.yearDecks["year 0-4"].length, 50 - 16); // 4 cards each left the deck
+  assert.equal(game.yearDecks["year 0-4"].length, 50 - 16 - 5); // 4 cards each, and 5 dealt to the Market
 });
 
 // ---- The Stables: buy a horse; it goes into your discard pile ----
@@ -562,4 +562,120 @@ test("a bought horse can be drawn and played later (its movement isn't built yet
   alice.hand = ["stallion"];
   assert.equal(playCard(game, "a", 0), null);
   assert.deepEqual(alice.inPlay, ["stallion"]);
+});
+
+// ---- The Market: 5 cards from the Year 0-4 deck, replaced when bought ----
+
+const cardsOut = (market) => Object.values(market).reduce((a, b) => a + b, 0);
+
+test("when year 0 begins, 5 cards from the Year 0-4 deck are dealt to the Market", () => {
+  const { game } = newGame();
+  assert.equal(cardsOut(game.supplies.market), 5);
+  for (const cardId of Object.keys(game.supplies.market)) assert.equal(require("./decks").getCard(cardId).deck, "year 0-4");
+});
+
+test("buying from the Market works like the Stables, and a new card replaces it", () => {
+  const { game, alice } = newGame();
+  alice.coins = 100;
+  alice.discard = [];
+  const cardId = Object.keys(game.supplies.market)[0];
+  const deckBefore = game.yearDecks["year 0-4"].length;
+  useBuilding(game, "a", "market", "buy");
+  assert.equal(answerChoice(game, "a", { cardId }), null);
+  assert.deepEqual(alice.discard, [cardId]);
+  assert.equal(cardsOut(game.supplies.market), 5); // still 5 out
+  assert.equal(game.yearDecks["year 0-4"].length, deckBefore - 1); // the replacement came from the deck
+});
+
+test("if nobody uses the Market in a year, it's shuffled away and 5 new cards are dealt", () => {
+  const { game } = newGame();
+  game.supplies.market = { pickaxe: 5 }; // a Market we'll recognise
+  for (const id of ["a", "b", "c", "d"]) pass(game, id); // a year with no Market actions
+  assert.equal(game.year, 1);
+  assert.equal(cardsOut(game.supplies.market), 5);
+  assert.notDeepEqual(game.supplies.market, { pickaxe: 5 }); // redealt (5 Pickaxes again is practically impossible)
+});
+
+test("if someone used the Market in a year, it stays as it is", () => {
+  const { game, alice } = newGame();
+  alice.coins = 100;
+  useBuilding(game, "a", "market", "buy");
+  answerChoice(game, "a", { skip: true }); // used the Market, bought nothing
+  const marketBefore = { ...game.supplies.market };
+  for (const id of ["b", "c", "d", "a"]) pass(game, id);
+  assert.equal(game.year, 1);
+  assert.deepEqual(game.supplies.market, marketBefore);
+});
+
+// ---- The Midden: gain a card from the trash for free ----
+
+test("you can't use 'gain from the trash' while the trash is empty", () => {
+  const { game } = newGame();
+  assert.equal(useBuilding(game, "a", "midden", "gainFromTrash"), "You can't afford that.");
+  assert.equal(game.buildingActionsLeft.midden, 2);
+});
+
+test("gaining from the trash: the card leaves the trash and goes into your discard pile, for free", () => {
+  const { game, alice } = newGame();
+  game.trash = ["pickaxe", "rake"];
+  alice.discard = [];
+  useBuilding(game, "a", "midden", "gainFromTrash");
+  assert.equal(game.pendingChoice.kind, "gainFromTrash");
+  assert.equal(answerChoice(game, "a", { cardId: "pickaxe" }), null);
+  assert.deepEqual(game.trash, ["rake"]);
+  assert.deepEqual(alice.discard, ["pickaxe"]);
+  assert.equal(alice.coins, 15); // free
+  assert.equal(game.turn, 1);
+});
+
+test("you can only take a card that's actually in the trash", () => {
+  const { game } = newGame();
+  game.trash = ["rake"];
+  useBuilding(game, "a", "midden", "gainFromTrash");
+  assert.equal(answerChoice(game, "a", { cardId: "mustang" }), "That card isn't in the trash.");
+  assert.notEqual(game.pendingChoice, null);
+});
+
+test("taking a card from the trash counts as gaining it (Potato: +12 Food)", () => {
+  const { game, alice } = newGame();
+  game.trash = ["potato"];
+  useBuilding(game, "a", "midden", "gainFromTrash");
+  answerChoice(game, "a", { cardId: "potato" });
+  assert.equal(alice.food, 15 + 12);
+});
+
+// ---- Undo (game/history.js) ----
+
+const { createHistory, remember, takeBack } = require("./history");
+
+test("undo goes back to exactly how the game was before the last action", () => {
+  const { game, alice } = newGame();
+  const history = createHistory();
+  alice.hand = ["mine", "rake"];
+  remember(history, game);
+  playCard(game, "a", 0); // Mine: +2 coins, Bob's turn
+  const before = takeBack(history);
+  assert.equal(before.players[0].coins, 15);
+  assert.deepEqual(before.players[0].hand, ["mine", "rake"]);
+  assert.equal(before.turn, 0);
+  assert.equal(game.players[0].coins, 17); // the saved copy didn't change when the game did
+});
+
+test("undo can go back several steps, and then there's nothing left to undo", () => {
+  const { game } = newGame();
+  const history = createHistory();
+  remember(history, game);
+  pass(game, "a");
+  remember(history, game);
+  pass(game, "b");
+  assert.equal(takeBack(history).turn, 1); // before Bob passed
+  assert.equal(takeBack(history).turn, 0); // before Alice passed
+  assert.equal(takeBack(history), null);
+});
+
+test("the log names the building action without a doubled full stop", () => {
+  const { game } = newGame();
+  game.trash = ["rake"];
+  useBuilding(game, "a", "midden", "gainFromTrash"); // label ends with "."
+  assert.ok(game.log.includes("Alice used Midden: Gain a card from the trash for free."));
 });

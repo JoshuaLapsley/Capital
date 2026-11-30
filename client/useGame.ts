@@ -22,6 +22,7 @@ function reloadIfOutOfDate(serverVersion: string) {
 export function useGame() {
   const [game, setGame] = useState<GameView | null>(null);
   const [connected, setConnected] = useState<string[]>([]);
+  const [canUndo, setCanUndo] = useState(false);
   const [cards, setCards] = useState<Record<string, Card>>({});
   const [buildings, setBuildings] = useState<Building[]>([]);
   const [myId, setMyId] = useState<string | null>(sessionStorage.getItem(SEAT_KEY));
@@ -57,6 +58,7 @@ export function useGame() {
         } else if (msg.type === "state") {
           setGame(msg.game);
           setConnected(msg.connected);
+          setCanUndo(msg.canUndo);
         } else if (msg.type === "welcome") {
           sessionStorage.setItem(SEAT_KEY, msg.playerId);
           setMyId(msg.playerId);
@@ -87,5 +89,5 @@ export function useGame() {
   }
 
   const me = game?.players.find((p) => p.id === myId) ?? null;
-  return { game, cards, buildings, me, connected, error, online, send };
+  return { game, cards, buildings, me, connected, canUndo, error, online, send };
 }

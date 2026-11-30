@@ -5,10 +5,15 @@ const settings = require("./settings");
 const { log } = require("./state");
 const { drawCards } = require("./decks");
 const buildings = require("./buildings");
+const { updateMarketForNewYear } = require("./market");
 
-/** Start of a year: every building's actions are refilled, and everyone clears their cards and draws a new hand. */
+/**
+ * Start of a year: the Market is dealt (or redealt if nobody used it), every building's actions are refilled,
+ * and everyone clears their cards and draws a new hand.
+ */
 function beginYear(game) {
   game.phase = "playing";
+  updateMarketForNewYear(game); // must come before the actions are refilled
   for (const building of buildings) {
     game.buildingActionsLeft[building.id] = settings.buildingActionsPerYear;
   }

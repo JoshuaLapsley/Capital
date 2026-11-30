@@ -61,7 +61,7 @@ export interface GameView {
 /** A question a card is asking a player, e.g. Scraps: "Choose a card from your hand to trash." */
 export interface PendingChoice {
   playerId: string; // who has to choose
-  kind: "trashFromHand" | "exchange" | "buyCard";
+  kind: "trashFromHand" | "exchange" | "buyCard" | "gainFromTrash";
   prompt: string; // the question, as shown on screen
   details: ExchangeDetails | BuyCardDetails | Record<string, never>; // extra info for some kinds of question
 }
@@ -94,6 +94,7 @@ export type Action =
   | { type: "choose"; skip: true }
   | { type: "choose"; amount: number }
   | { type: "choose"; cardId: string }
+  | { type: "undo" }
   | { type: "reset" };
 
 /** The function components use to send an action to the server. */

@@ -5,13 +5,15 @@
 // Each kind of question has its own component:
 //   trashFromHand  -> TrashFromHandPrompt   (e.g. Scraps: pick a card from your hand)
 //   exchange       -> ExchangePrompt        (e.g. the Bakery: how many coins to spend)
-//   buyCard        -> BuyCardPrompt         (e.g. the Stables: which horse to buy)
+//   buyCard        -> BuyCardPrompt         (e.g. the Stables or Market: which card to buy)
+//   gainFromTrash  -> GainFromTrashPrompt   (e.g. the Midden: which card to take from the trash)
 
 import type { BuyCardDetails, ExchangeDetails, GameView, PlayerView, Send } from "../types";
 import { chooser, isMyChoice } from "../gameHelpers";
 import { TrashFromHandPrompt } from "./TrashFromHandPrompt";
 import { ExchangePrompt } from "./ExchangePrompt";
 import { BuyCardPrompt } from "./BuyCardPrompt";
+import { GainFromTrashPrompt } from "./GainFromTrashPrompt";
 
 interface ChoicePromptProps {
   game: GameView;
@@ -36,5 +38,7 @@ export function ChoicePrompt({ game, me, send }: ChoicePromptProps) {
       const from = (choice.details as BuyCardDetails).from;
       return <BuyCardPrompt prompt={choice.prompt} stock={game.supplies[from] ?? {}} me={me} send={send} />;
     }
+    case "gainFromTrash":
+      return <GainFromTrashPrompt prompt={choice.prompt} trash={game.trash} send={send} />;
   }
 }

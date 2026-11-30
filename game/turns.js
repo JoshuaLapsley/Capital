@@ -26,8 +26,8 @@ function startGame(game, { randomCards = false } = {}) {
     game.yearDecks[deckName] = shuffle(buildDeck(deckName));
   }
 
-  // Fill the Stables with its cards (5 of each).
-  game.supplies = { stables: buildSupply("stables") };
+  // Fill the Stables with its cards (5 of each). The Market is dealt when year 0 begins (see market.js).
+  game.supplies = { stables: buildSupply("stables"), market: {} };
 
   // Everyone gets their own shuffled starting deck.
   for (const player of game.players) {
@@ -133,7 +133,7 @@ function useBuilding(game, playerId, buildingId, actionId) {
 
   // Use up one of the building's actions for this year, then do what the action says.
   game.buildingActionsLeft[building.id]--;
-  log(game, `${player.name} used ${building.name}: ${action.label}.`);
+  log(game, `${player.name} used ${building.name}: ${action.label.replace(/\.$/, "")}.`); // (labels may already end with a full stop)
   const result = runEffects(game, player, action.effects, { whenFinished: "endTurn" });
 
   if (result === WAITING) return null; // a choice came up; choices.js finishes the turn
@@ -146,6 +146,7 @@ function useBuilding(game, playerId, buildingId, actionId) {
  *   "pay" steps cost their amount.
  *   "exchange" steps (like the Bakery) need at least 1 of what you give, or there's nothing to spend.
  *   "buyCard" steps (like the Stables) need at least one card you can afford that's still in stock.
+ *   "gainFromTrash" steps (like the Midden) need at least one card in the trash.
  */
 function canAfford(game, player, effects) {
   const cost = {};
@@ -153,6 +154,7 @@ function canAfford(game, player, effects) {
     if (effect.type === "pay") cost[effect.resource] = (cost[effect.resource] || 0) + effect.amount;
     if (effect.type === "exchange") cost[effect.give] = (cost[effect.give] || 0) + 1;
     if (effect.type === "buyCard" && cardsYouCanBuy(game, player, effect.from).length === 0) return false;
+    if (effect.type === "gainFromTrash" && game.trash.length === 0) return false;
   }
   return Object.entries(cost).every(([resource, amount]) => player[resource] >= amount);
 }

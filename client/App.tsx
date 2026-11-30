@@ -14,14 +14,14 @@ import { LobbyScreen } from "./screens/LobbyScreen";
 import { TableScreen } from "./screens/TableScreen";
 
 export function App() {
-  const { game, cards, buildings, me, connected, error, online, send } = useGame();
+  const { game, cards, buildings, me, connected, canUndo, error, online, send } = useGame();
 
   if (!online || !game) return <ConnectingScreen />;
 
   return (
     <CardLibrary cards={cards}>
       <main>
-        <Header showNewGame={!!me && game.phase !== "lobby"} send={send} />
+        <Header inGame={!!me && game.phase !== "lobby"} canUndo={canUndo} send={send} />
         {error && <p className="error">{error}</p>}
 
         {!me ? (

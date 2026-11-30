@@ -19,6 +19,8 @@ const { startGame, playCard, useBuilding, pass } = require("./game/turns");
 const { draftPick } = require("./game/draft");
 const { answerChoice } = require("./game/choices");
 const { viewFor } = require("./game/view");
+const { createHistory, remember, takeBack } = require("./game/history");
+const { log } = require("./game/state");
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -92,12 +94,35 @@ const server = http.createServer((req, res) => {
 // ---------------------------------------------------------------------------------------------
 
 let game = createGame();
+const history = createHistory(); // earlier copies of the game, for Undo (see game/history.js)
 
-/** Start over: a new game in the lobby, with the same players. */
+/** Start over: a new game in the lobby, with the same players. Undo can't go back past this. */
 function resetGame() {
   const players = game.players;
   game = createGame();
   for (const p of players) addPlayer(game, p.id, p.name);
+  history.length = 0;
+}
+
+/**
+ * Run a game action. If it worked, save how the game was just before it, so Undo can go back.
+ * (If it was refused, nothing changed, so there's nothing to save.)
+ */
+function undoable(action) {
+  const before = structuredClone(game);
+  const error = action();
+  if (!error) remember(history, before);
+  return error;
+}
+
+/** Undo: go back to how the game was before the last action. */
+function undo(playerId) {
+  const previous = takeBack(history);
+  if (!previous) return "There's nothing to undo.";
+  const who = game.players.find((p) => p.id === playerId)?.name ?? "Someone";
+  game = previous;
+  log(game, `${who} pressed Undo.`);
+  return null;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -117,12 +142,14 @@ function resetGame() {
 //   { type: "choose", skip: true }      answer by choosing nothing, e.g. don't trash a card
 //   { type: "choose", amount }          answer with a number, e.g. how many coins to spend at the Bakery
 //   { type: "choose", cardId }          answer with a card, e.g. which horse to buy at the Stables
+//   { type: "undo" }                    go back to how the game was before the last action
 //   { type: "reset" }                   start a new game with the same players
 //
 // Server -> browser:
 //   { type: "version", version }        which build of the page is current (sent when you connect)
 //   { type: "welcome", playerId }       you're in; remember this id to rejoin
-//   { type: "state", game, connected }  the game as you're allowed to see it, and who's online
+//   { type: "state", game, connected, canUndo }  the game as you're allowed to see it, who's online,
+//                                       and whether there's anything to undo
 //   { type: "error", message }          what you tried isn't allowed, and why
 
 /** Handle one message. Returns an error message, or null if it worked. */
@@ -154,20 +181,25 @@ function handle(socket, msg) {
       game.players = game.players.filter((p) => p.id !== playerId);
       socket.playerId = null;
       return null;
+    // Game actions: each one can be undone.
     case "start":
-      return startGame(game);
+      return undoable(() => startGame(game));
     case "startRandom":
-      return startGame(game, { randomCards: true });
+      return undoable(() => startGame(game, { randomCards: true }));
     case "draftPick":
-      return draftPick(game, playerId, msg.index);
+      return undoable(() => draftPick(game, playerId, msg.index));
     case "playCard":
-      return playCard(game, playerId, msg.index);
+      return undoable(() => playCard(game, playerId, msg.index));
     case "useBuilding":
-      return useBuilding(game, playerId, msg.building, msg.action);
+      return undoable(() => useBuilding(game, playerId, msg.building, msg.action));
     case "pass":
-      return pass(game, playerId);
+      return undoable(() => pass(game, playerId));
     case "choose":
-      return answerChoice(game, playerId, { handIndex: msg.handIndex, skip: msg.skip === true, amount: msg.amount, cardId: msg.cardId });
+      return undoable(() =>
+        answerChoice(game, playerId, { handIndex: msg.handIndex, skip: msg.skip === true, amount: msg.amount, cardId: msg.cardId }),
+      );
+    case "undo":
+      return undo(playerId);
     case "reset":
       resetGame();
       return null;
@@ -190,7 +222,7 @@ function send(socket, msg) {
 function broadcast() {
   const connected = [...wss.clients].map((s) => s.playerId).filter(Boolean);
   for (const socket of wss.clients) {
-    send(socket, { type: "state", game: viewFor(game, socket.playerId), connected });
+    send(socket, { type: "state", game: viewFor(game, socket.playerId), connected, canUndo: history.length > 0 });
   }
 }
 

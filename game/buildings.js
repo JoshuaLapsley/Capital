@@ -30,7 +30,13 @@ module.exports = [
           { type: "trashFromHand"},
         ],
       },
-    ], // TODO
+      {
+        id: "gainFromTrash",
+        label: "Gain a card from the trash for free.",
+        // The player chooses a card from the trash; it goes into their discard pile.
+        effects: [{ type: "gainFromTrash" }],
+      },
+    ],
   },
   {
     id: "bank",
@@ -75,7 +81,15 @@ module.exports = [
   {
     id: "market",
     name: "Market",
-    actions: [], // TODO
+    sells: "market", // 5 cards from the Year 0-4 deck, replaced when bought (see market.js)
+    actions: [
+      {
+        id: "buy",
+        label: "Buy a card",
+        // Exactly like the Stables: choose a card, pay its cost, it goes into your discard pile.
+        effects: [{ type: "buyCard", from: "market" }],
+      },
+    ],
   },
   {
     id: "bakery",

@@ -14,6 +14,7 @@ const { log } = require("./state");
 const { getCard } = require("./decks");
 const { runEffects, WAITING } = require("./effects");
 const { finishTurn } = require("./turns");
+const { afterPurchase } = require("./market");
 
 /**
  * A player answers the pending choice. `answer` depends on the kind of choice:
@@ -22,6 +23,8 @@ const { finishTurn } = require("./turns");
  *   exchange:       { amount }      how many to spend, e.g. 3 coins at the Bakery
  *   buyCard:        { cardId }      which card to buy, e.g. "colt" at the Stables
  *                   { skip: true }  don't buy anything
+ *   gainFromTrash:  { cardId }      which card to take from the trash
+ *                   { skip: true }  don't take anything
  * Returns an error message, or null if it worked.
  */
 function answerChoice(game, playerId, answer) {
@@ -60,7 +63,7 @@ function answerChoice(game, playerId, answer) {
       break;
     }
     case "buyCard": {
-      // e.g. the Stables: pay the card's cost, and it goes into your discard pile.
+      // e.g. the Stables or the Market: pay the card's cost, and it goes into your discard pile.
       if (answer.skip) {
         log(game, `${player.name} chose not to buy anything.`);
         stepsNext = choice.after;
@@ -77,8 +80,26 @@ function answerChoice(game, playerId, answer) {
       supply[cardId]--; // one fewer left in the stock
       player.discard.push(cardId); // bought cards go into your discard pile
       log(game, `${player.name} bought ${card.name} for ${card.cost} coins.`);
+      afterPurchase(game, choice.details.from); // the Market deals a replacement
 
       // Buying counts as gaining the card, so its "When gained" effect happens next, then anything left over.
+      stepsNext = [...card.whenGained.effects, ...choice.after];
+      break;
+    }
+    case "gainFromTrash": {
+      // e.g. the Midden: take a card out of the trash for free; it goes into your discard pile.
+      if (answer.skip) {
+        log(game, `${player.name} chose not to take anything from the trash.`);
+        stepsNext = choice.after;
+        break;
+      }
+      const position = game.trash.indexOf(answer.cardId);
+      if (position === -1) return "That card isn't in the trash.";
+      game.trash.splice(position, 1);
+      player.discard.push(answer.cardId);
+      const card = getCard(answer.cardId);
+      log(game, `${player.name} took ${card.name} from the trash.`);
+      // Taking it counts as gaining the card, so its "When gained" effect happens next.
       stepsNext = [...card.whenGained.effects, ...choice.after];
       break;
     }
