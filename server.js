@@ -44,9 +44,27 @@ function sendFile(res, folder, relativePath) {
     res.writeHead(404).end("Not found");
     return;
   }
-  res.writeHead(200, { "Content-Type": CONTENT_TYPES[path.extname(file)] || "application/octet-stream" });
+  res.writeHead(200, {
+    "Content-Type": CONTENT_TYPES[path.extname(file)] || "application/octet-stream",
+    // The page itself must never be cached, so a refresh always gets the latest version.
+    // (The files it loads from /assets/ have a new name every build, so they're safe to cache.)
+    "Cache-Control": file.endsWith(".html") ? "no-cache" : "public, max-age=3600",
+  });
   fs.createReadStream(file).pipe(res);
 }
+
+/**
+ * Which build of the page is current. Each build gives the page's script a new file name
+ * (e.g. assets/index-BlOuDy1u.js), so that name works as a version number.
+ * Browsers compare it with the version they loaded, and reload if they're out of date.
+ */
+function currentVersion() {
+  const indexHtml = path.join(DIST, "index.html");
+  if (!fs.existsSync(indexHtml)) return "no build";
+  const match = fs.readFileSync(indexHtml, "utf8").match(/assets\/index-[^"]+\.js/);
+  return match ? match[0] : "unknown";
+}
+const VERSION = currentVersion();
 
 const server = http.createServer((req, res) => {
   const urlPath = decodeURIComponent(req.url.split("?")[0]);
@@ -89,9 +107,11 @@ function resetGame() {
 //   { type: "playCard", index }         play a card from your hand
 //   { type: "pass" }                    pass for the rest of the year
 //   { type: "choose", handIndex }       answer a card's question, e.g. which card to trash
+//   { type: "choose", skip: true }      answer by choosing nothing, e.g. don't trash a card
 //   { type: "reset" }                   start a new game with the same players
 //
 // Server -> browser:
+//   { type: "version", version }        which build of the page is current (sent when you connect)
 //   { type: "welcome", playerId }       you're in; remember this id to rejoin
 //   { type: "state", game, connected }  the game as you're allowed to see it, and who's online
 //   { type: "error", message }          what you tried isn't allowed, and why
@@ -134,7 +154,7 @@ function handle(socket, msg) {
     case "pass":
       return pass(game, playerId);
     case "choose":
-      return answerChoice(game, playerId, { handIndex: msg.handIndex });
+      return answerChoice(game, playerId, { handIndex: msg.handIndex, skip: msg.skip === true });
     case "reset":
       resetGame();
       return null;
@@ -163,6 +183,7 @@ function broadcast() {
 
 wss.on("connection", (socket) => {
   socket.playerId = null;
+  send(socket, { type: "version", version: VERSION }); // lets an out-of-date page reload itself
   broadcast();
 
   socket.on("message", (data) => {

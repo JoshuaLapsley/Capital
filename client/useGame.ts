@@ -8,6 +8,17 @@ import type { Action, Card, GameView } from "./types";
 // and you can open 4 tabs to test as 4 different players.
 const SEAT_KEY = "capital-player-id";
 
+/**
+ * After a new version is deployed, tabs that were already open would keep running the old page.
+ * The server says which version is current when we connect; if it isn't the one this page was
+ * built as, reload to get the new one. (Only for the built page: in development, Vite reloads by itself.)
+ */
+function reloadIfOutOfDate(serverVersion: string) {
+  if (!import.meta.env.PROD) return;
+  const myVersion = new URL(import.meta.url).pathname.slice(1); // e.g. "assets/index-BlOuDy1u.js"
+  if (serverVersion !== myVersion) location.reload();
+}
+
 export function useGame() {
   const [game, setGame] = useState<GameView | null>(null);
   const [connected, setConnected] = useState<string[]>([]);
@@ -35,9 +46,11 @@ export function useGame() {
         const savedId = sessionStorage.getItem(SEAT_KEY);
         if (savedId) ws.send(JSON.stringify({ type: "join", name: "", playerId: savedId }));
       };
-      ws.onmessage = (event) => {
+       ws.onmessage = (event) => {
         const msg = JSON.parse(event.data);
-        if (msg.type === "state") {
+        if (msg.type === "version") {
+          reloadIfOutOfDate(msg.version);
+        } else if (msg.type === "state") {
           setGame(msg.game);
           setConnected(msg.connected);
         } else if (msg.type === "welcome") {

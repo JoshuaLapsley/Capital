@@ -18,6 +18,7 @@ const { finishTurn } = require("./turns");
 /**
  * A player answers the pending choice. `answer` depends on the kind of choice:
  *   trashFromHand:  { handIndex }   the position in their hand of the card to trash
+ *                   { skip: true }  don't trash anything (so the "if you did" steps don't happen)
  * Returns an error message, or null if it worked.
  */
 function answerChoice(game, playerId, answer) {
@@ -30,6 +31,11 @@ function answerChoice(game, playerId, answer) {
   let stepsNext;
   switch (choice.kind) {
     case "trashFromHand": {
+      if (answer.skip) {
+        log(game, `${player.name} chose not to trash a card.`);
+        stepsNext = choice.after; // nothing trashed, so the "if you did" steps are skipped
+        break;
+      }
       const cardId = player.hand[answer.handIndex];
       if (cardId === undefined) return "You don't have that card.";
       player.hand.splice(answer.handIndex, 1);

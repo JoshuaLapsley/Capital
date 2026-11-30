@@ -325,3 +325,15 @@ test("other players see who is choosing and what, but not the card's hidden step
   const bobsView = viewFor(game, "b");
   assert.deepEqual(Object.keys(bobsView.pendingChoice).sort(), ["kind", "playerId", "prompt"]);
 });
+
+test("you can choose not to trash a card: nothing is trashed, no coins, and the turn ends", () => {
+  const { game, alice } = newGame();
+  alice.hand = ["scraps", "rake", "mine"];
+  playCard(game, "a", 0);
+  assert.equal(answerChoice(game, "a", { skip: true }), null);
+  assert.deepEqual(alice.hand, ["rake", "mine"]);
+  assert.deepEqual(game.trash, []);
+  assert.equal(alice.coins, 15);
+  assert.equal(game.pendingChoice, null);
+  assert.equal(game.turn, 1);
+});

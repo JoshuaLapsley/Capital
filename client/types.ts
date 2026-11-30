@@ -58,6 +58,7 @@ export type Action =
   | { type: "playCard"; index: number }
   | { type: "pass" }
   | { type: "choose"; handIndex: number }
+  | { type: "choose"; skip: true }
   | { type: "reset" };
 
 /** The function components use to send an action to the server. */

@@ -30,7 +30,7 @@ export function TableScreen({ game, me, connected, send }: TableScreenProps) {
     <div className="table">
       <StatusBar game={game} me={me} />
       {game.phase === "draft" && <DraftPool game={game} myPick={myTurn} send={send} />}
-      <ChoicePrompt game={game} me={me} />
+      <ChoicePrompt game={game} me={me} send={send} />
       <PlayerList game={game} me={me} connected={connected} />
       <GameLog lines={game.log} />
       <HandDock game={game} me={me} myTurn={myTurn} send={send} />
