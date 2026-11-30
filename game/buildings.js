@@ -21,7 +21,15 @@ module.exports = [
   {
     id: "midden",
     name: "Midden",
-    actions: [], // TODO
+    actions: [
+      {
+        id: "middenTrash",
+        label: "Trash a card from your hand.",
+        effects: [
+          { type: "trashFromHand"},
+        ],
+      },
+    ], // TODO
   },
   {
     id: "bank",
