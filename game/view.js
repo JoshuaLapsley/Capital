@@ -1,0 +1,42 @@
+// What each player is allowed to see.
+//
+// The server keeps the whole game, but sends each player a copy with the secrets taken out:
+//   - you see your own hand; for other players you only see how many cards they hold
+//   - nobody sees the order of any deck, only how many cards are in it
+// Everything else (coins, food, power, discard piles, cards in play, the draft) is public.
+
+/** The game as `viewerId` is allowed to see it. Pass null for someone who isn't playing. */
+function viewFor(game, viewerId) {
+  return {
+    phase: game.phase,
+    year: game.year,
+    turn: game.turn,
+    firstPlayer: game.firstPlayer,
+    winner: game.winner,
+    draft: game.draft,
+    trash: game.trash,
+    log: game.log,
+    yearDeckSizes: {
+      "year 0-4": game.yearDecks["year 0-4"].length,
+      "year 5-8": game.yearDecks["year 5-8"].length,
+      "year 9+": game.yearDecks["year 9+"].length,
+    },
+    players: game.players.map((p) => ({
+      id: p.id,
+      name: p.name,
+      coins: p.coins,
+      food: p.food,
+      power: p.power,
+      hand: p.id === viewerId ? p.hand : null, // only your own hand
+      handSize: p.hand.length,
+      deckSize: p.deck.length,
+      discard: p.discard,
+      inPlay: p.inPlay,
+      setAside: p.setAside,
+      drafted: p.drafted,
+      passed: p.passed,
+    })),
+  };
+}
+
+module.exports = { viewFor };

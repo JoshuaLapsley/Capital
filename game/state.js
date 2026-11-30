@@ -1,0 +1,64 @@
+// What a game looks like. The whole game is one plain object, so it's easy to print and inspect.
+//
+// Cards are stored by their id ("mine", "pickaxe", ...). Look up the full card with getCard(id) in decks.js.
+
+const settings = require("./settings");
+
+/** A new, empty game, waiting for players to join. */
+function createGame() {
+  return {
+    phase: "lobby", // "lobby" -> "draft" -> "playing" -> "finished"
+    year: 0,
+    players: [],
+    turn: 0, // which player's turn it is (their position in the players list)
+    firstPlayer: 0, // who goes first this year
+    yearDecks: {
+      // the shared decks, shuffled at the start of the game
+      "year 0-4": [],
+      "year 5-8": [],
+      "year 9+": [],
+    },
+    draft: null, // during the draft: { round, pool (the cards out), picksLeft (who picks next, in order) }
+    trash: [], // cards removed from the game
+    winner: null, // the id of the winning player, once someone wins
+    log: [], // a written history of what happened, newest last
+  };
+}
+
+/** A new player. */
+function createPlayer(id, name) {
+  return {
+    id,
+    name,
+
+    // Resources
+    coins: settings.startingCoins,
+    food: settings.startingFood,
+    power: settings.startingPower,
+
+    // Cards
+    deck: [], // face down; nobody sees the order
+    hand: [], // only this player sees these
+    discard: [], // face up
+    inPlay: [], // cards played this year; they go to the discard pile at the end of the year
+    setAside: [], // cards set aside by effects like Express Pass, until the end of the year
+    drafted: [], // cards picked in the opening draft; they join the deck when the draft ends
+
+    passed: false, // true once the player has passed for the rest of the year
+  };
+}
+
+/** Add a player to a game that hasn't started yet. Returns an error message, or null if it worked. */
+function addPlayer(game, id, name) {
+  if (game.phase !== "lobby") return "The game has already started.";
+  if (game.players.length >= settings.players) return "The game is full.";
+  game.players.push(createPlayer(id, name));
+  return null;
+}
+
+/** Write a line to the game's log. */
+function log(game, message) {
+  game.log.push(message);
+}
+
+module.exports = { createGame, createPlayer, addPlayer, log };

@@ -1,0 +1,214 @@
+// Tests for the game rules. Run them with:  node --test
+// Each test sets up a small game, does something, and checks the result.
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const settings = require("./settings");
+const { createGame, addPlayer } = require("./state");
+const { startGame, playCard, pass } = require("./turns");
+const { draftPick } = require("./draft");
+const { buildDeck } = require("./decks");
+
+/** A game with the 4 players Alice, Bob, Cat and Dan, started, so it's in the draft. */
+function newGameInDraft() {
+  const game = createGame();
+  addPlayer(game, "a", "Alice");
+  addPlayer(game, "b", "Bob");
+  addPlayer(game, "c", "Cat");
+  addPlayer(game, "d", "Dan");
+  startGame(game);
+  const [alice, bob, cat, dan] = game.players;
+  return { game, alice, bob, cat, dan };
+}
+
+/** Whoever's pick it is takes the first card out, until the draft is over. Returns who picked, in order. */
+function finishDraft(game) {
+  const pickers = [];
+  while (game.phase === "draft") {
+    const picker = game.players[game.turn];
+    pickers.push(picker.name);
+    draftPick(game, picker.id, 0);
+  }
+  return pickers;
+}
+
+/**
+ * A game past the draft, at the start of year 0 (Alice goes first).
+ * Coins and food are reset to the starting amounts, because drafted cards can change them
+ * (e.g. Potato) and the tests below need to know the exact numbers.
+ */
+function newGame() {
+  const g = newGameInDraft();
+  finishDraft(g.game);
+  for (const p of g.game.players) {
+    p.coins = settings.startingCoins;
+    p.food = settings.startingFood;
+  }
+  return g;
+}
+
+// ---- Decks ----
+
+test("the starting deck has 6 cards: 3 Horses, a Mine, a Rake and a Sword", () => {
+  assert.deepEqual(buildDeck("starting").sort(), ["horse", "horse", "horse", "mine", "rake", "sword"]);
+});
+
+test("the Year 0-4 deck has 50 cards", () => {
+  assert.equal(buildDeck("year 0-4").length, 50);
+});
+
+// ---- Players ----
+
+test("a game can't start with fewer than 4 players", () => {
+  const game = createGame();
+  addPlayer(game, "a", "Alice");
+  addPlayer(game, "b", "Bob");
+  addPlayer(game, "c", "Cat");
+  assert.equal(startGame(game), "The game needs exactly 4 players.");
+  assert.equal(game.phase, "lobby");
+});
+
+test("a 5th player can't join", () => {
+  const game = createGame();
+  for (const name of ["Alice", "Bob", "Cat", "Dan"]) addPlayer(game, name, name);
+  assert.equal(addPlayer(game, "e", "Eve"), "The game is full.");
+});
+
+// ---- The opening draft ----
+
+test("starting the game begins the draft: 10 cards are put out from the Year 0-4 deck", () => {
+  const { game, alice } = newGameInDraft();
+  assert.equal(game.phase, "draft");
+  assert.equal(game.draft.round, 1);
+  assert.equal(game.draft.pool.length, 10);
+  assert.equal(game.yearDecks["year 0-4"].length, 40);
+  assert.equal(alice.deck.length, 6); // just the starting cards so far
+  assert.equal(alice.hand.length, 0); // no hands until year 0
+});
+
+test("round 1 snakes from player 1, round 2 snakes from player 4", () => {
+  const { game } = newGameInDraft();
+  assert.deepEqual(finishDraft(game), [
+    "Alice", "Bob", "Cat", "Dan", "Dan", "Cat", "Bob", "Alice", // round 1
+    "Dan", "Cat", "Bob", "Alice", "Alice", "Bob", "Cat", "Dan", // round 2
+  ]);
+});
+
+test("a picked card leaves the cards that are out and goes to the player", () => {
+  const { game, alice } = newGameInDraft();
+  const card = game.draft.pool[3];
+  assert.equal(draftPick(game, "a", 3), null);
+  assert.deepEqual(alice.drafted, [card]);
+  assert.equal(game.draft.pool.length, 9);
+});
+
+test("you can't pick when it's not your pick, or a card that isn't there", () => {
+  const { game } = newGameInDraft();
+  assert.equal(draftPick(game, "b", 0), "It's not your pick.");
+  assert.equal(draftPick(game, "a", 10), "That card isn't there.");
+  assert.equal(game.draft.pool.length, 10);
+});
+
+test("after round 1, the 2 unused cards go back in the deck and 10 more are put out", () => {
+  const { game } = newGameInDraft();
+  for (let i = 0; i < 8; i++) draftPick(game, game.players[game.turn].id, 0);
+  assert.equal(game.draft.round, 2);
+  assert.equal(game.draft.pool.length, 10);
+  assert.equal(game.yearDecks["year 0-4"].length, 50 - 8 - 10); // 8 picked, 10 out now
+});
+
+test("after the draft: everyone has 10 cards, 2 unused cards went back again, and year 0 begins", () => {
+  const { game } = newGameInDraft();
+  finishDraft(game);
+  for (const player of game.players) {
+    assert.equal(player.hand.length + player.deck.length, 10); // 6 starting + 4 drafted
+    assert.equal(player.hand.length, 5);
+    assert.deepEqual(player.drafted, []);
+  }
+  assert.equal(game.yearDecks["year 0-4"].length, 50 - 16); // only the 16 picked cards left the deck
+  assert.equal(game.phase, "playing");
+  assert.equal(game.year, 0);
+  assert.equal(game.turn, 0); // Alice goes first
+});
+
+test("drafting counts as gaining: Potato gives +12 Food", () => {
+  const { game, alice } = newGameInDraft();
+  game.draft.pool[0] = "potato";
+  draftPick(game, "a", 0);
+  assert.equal(alice.food, 15 + 12);
+});
+
+test("Dungeon gives +5 Coins when gained in the draft (not +2 Cards)", () => {
+  const { game, alice } = newGameInDraft();
+  game.draft.pool[0] = "dungeon";
+  draftPick(game, "a", 0);
+  assert.equal(alice.coins, 15 + 5);
+  assert.equal(alice.hand.length, 0);
+});
+
+test("you can't play cards or pass during the draft", () => {
+  const { game } = newGameInDraft();
+  assert.equal(playCard(game, "a", 0), "It's not your turn.");
+  assert.equal(pass(game, "a"), "It's not your turn.");
+});
+
+// ---- Starting year 0 ----
+
+test("everyone starts with 15 coins and 15 food", () => {
+  const { game } = newGameInDraft();
+  for (const player of game.players) {
+    assert.equal(player.coins, 15);
+    assert.equal(player.food, 15);
+  }
+});
+
+// ---- Playing cards ----
+
+test("playing Mine gives +2 coins and puts it in play", () => {
+  const { game, alice } = newGame();
+  alice.hand = ["mine"];
+  assert.equal(playCard(game, "a", 0), null);
+  assert.equal(alice.coins, 17);
+  assert.deepEqual(alice.inPlay, ["mine"]);
+});
+
+test("Hand Saw draws a card and gives +1 coin", () => {
+  const { game, alice } = newGame();
+  alice.hand = ["hand_saw"];
+  alice.deck = ["rake"];
+  playCard(game, "a", 0);
+  assert.deepEqual(alice.hand, ["rake"]);
+  assert.equal(alice.coins, 16);
+});
+
+test("battle cards can't be played on your turn", () => {
+  const { game, alice } = newGame();
+  alice.hand = ["sword"];
+  assert.equal(playCard(game, "a", 0), "Only action cards can be played on your turn.");
+});
+
+// ---- Turns and years ----
+
+test("you can't act when it's not your turn", () => {
+  const { game } = newGame();
+  assert.equal(playCard(game, "b", 0), "It's not your turn.");
+  assert.equal(pass(game, "b"), "It's not your turn.");
+});
+
+test("turns go around the table: Alice, Bob, Cat, Dan, then Alice again", () => {
+  const { game } = newGame();
+  for (const p of game.players) p.hand = ["mine", "mine"];
+  const order = [];
+  for (let i = 0; i < 5; i++) {
+    order.push(game.players[game.turn].name);
+    playCard(game, game.players[game.turn].id, 0);
+  }
+  assert.deepEqual(order, ["Alice", "Bob", "Cat", "Dan", "Alice"]);
+});
+
+test("when all 4 players pass, the next year starts and the next player goes first", () => {
+  const { game } = newGame();
+  for (const id of ["a", "b", "c", "d"]) pass(game, id);
+  assert.equal(game.year, 1);
+  assert.equal(game.turn, 1); // Bob goes first in year 1
+});

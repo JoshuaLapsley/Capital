@@ -1,80 +1,188 @@
-// A minimal test server with no dependencies. Run with: node server.js
-// Open http://<server-ip>:3000 on a few devices: the page shows how many are connected, live.
+// The Capital game server. Run with: node server.js   (or: npm start)
+//
+// It does three things:
+//   1. Serves the web page (the built frontend in dist/) and the card images (in Cards/).
+//   2. Holds the one game everyone plays in.
+//   3. Talks to each browser over a WebSocket: browsers send actions ("I pick card 3"),
+//      the server checks them with the rules in game/, and sends everyone the new state.
 
 const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { WebSocketServer } = require("ws");
+
+const cards = require("./cards");
+const { createGame, addPlayer } = require("./game/state");
+const { startGame, playCard, pass } = require("./game/turns");
+const { draftPick } = require("./game/draft");
+const { viewFor } = require("./game/view");
 
 const PORT = Number(process.env.PORT) || 3000;
-const HOST = "0.0.0.0"; // listen on every network interface, so other computers can connect
 
-const viewers = new Set(); // open live connections (Server-Sent Events)
+// ---------------------------------------------------------------------------------------------
+// 1. Serving files
+// ---------------------------------------------------------------------------------------------
 
-function broadcast() {
-  for (const res of viewers) res.write(`data: ${viewers.size}\n\n`);
+const DIST = path.join(__dirname, "dist"); // the built frontend (npm run build)
+const CARD_IMAGES = path.join(__dirname, "Cards");
+
+const CONTENT_TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+};
+
+/** Send a file from inside `folder`, or a 404. Refuses paths that try to leave the folder. */
+function sendFile(res, folder, relativePath) {
+  const file = path.join(folder, relativePath);
+  if (!file.startsWith(folder + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    res.writeHead(404).end("Not found");
+    return;
+  }
+  res.writeHead(200, { "Content-Type": CONTENT_TYPES[path.extname(file)] || "application/octet-stream" });
+  fs.createReadStream(file).pipe(res);
 }
 
-const PAGE = `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Capital server</title>
-  <style>
-    body { font-family: system-ui, sans-serif; background: #f6f4ef; color: #222; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 16px; box-sizing: border-box; }
-    main { text-align: center; }
-    .count { font-size: 72px; font-weight: 700; margin: 8px 0; }
-    .status { color: #666; }
-  </style>
-</head>
-<body>
-  <main>
-    <h1>Capital server is running</h1>
-    <p class="count" id="count">…</p>
-    <p class="status" id="status">Connecting…</p>
-  </main>
-  <script>
-    const count = document.getElementById("count");
-    const status = document.getElementById("status");
-    const events = new EventSource("/live");
-    events.onmessage = (e) => {
-      count.textContent = e.data;
-      status.textContent = e.data === "1" ? "person connected (just you)" : "people connected";
-    };
-    events.onerror = () => { status.textContent = "Lost connection, retrying…"; };
-  </script>
-</body>
-</html>`;
-
 const server = http.createServer((req, res) => {
-  if (req.url === "/live") {
-    // Keep this response open and push the viewer count whenever it changes.
-    res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" });
-    viewers.add(res);
-    broadcast();
-    req.on("close", () => {
-      viewers.delete(res);
-      broadcast();
-    });
-    return;
-  }
+  const urlPath = decodeURIComponent(req.url.split("?")[0]);
 
-  if (req.url === "/health") {
+  if (urlPath === "/api/cards") {
+    // Every card's details, so the page can show names, text and images.
     res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, viewers: viewers.size, uptimeSeconds: Math.round(process.uptime()) }));
-    return;
+    res.end(JSON.stringify(cards));
+  } else if (urlPath.startsWith("/Cards/")) {
+    sendFile(res, CARD_IMAGES, urlPath.slice("/Cards/".length));
+  } else if (urlPath === "/") {
+    sendFile(res, DIST, "index.html");
+  } else {
+    sendFile(res, DIST, urlPath.slice(1));
   }
-
-  if (req.url === "/" || req.url === "/index.html") {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(PAGE);
-    return;
-  }
-
-  res.writeHead(404, { "Content-Type": "text/plain" });
-  res.end("Not found");
 });
 
-server.listen(PORT, HOST, () => {
+// ---------------------------------------------------------------------------------------------
+// 2. The one game
+// ---------------------------------------------------------------------------------------------
+
+let game = createGame();
+
+/** Start over: a new game in the lobby, with the same players. */
+function resetGame() {
+  const players = game.players;
+  game = createGame();
+  for (const p of players) addPlayer(game, p.id, p.name);
+}
+
+// ---------------------------------------------------------------------------------------------
+// 3. Messages from browsers
+// ---------------------------------------------------------------------------------------------
+//
+// Browser -> server:
+//   { type: "join", name, playerId? }   join the game (or rejoin with your id after a refresh)
+//   { type: "leave" }                   leave, while still in the lobby
+//   { type: "start" }                   start the game (needs 4 players)
+//   { type: "draftPick", index }        pick a card from the draft
+//   { type: "playCard", index }         play a card from your hand
+//   { type: "pass" }                    pass for the rest of the year
+//   { type: "reset" }                   start a new game with the same players
+//
+// Server -> browser:
+//   { type: "welcome", playerId }       you're in; remember this id to rejoin
+//   { type: "state", game, connected }  the game as you're allowed to see it, and who's online
+//   { type: "error", message }          what you tried isn't allowed, and why
+
+/** Handle one message. Returns an error message, or null if it worked. */
+function handle(socket, msg) {
+  if (msg.type === "join") {
+    // Rejoining after a refresh: same id, same seat.
+    if (game.players.some((p) => p.id === msg.playerId)) {
+      socket.playerId = msg.playerId;
+      send(socket, { type: "welcome", playerId: msg.playerId });
+      return null;
+    }
+    const name = String(msg.name || "").trim().slice(0, 20);
+    if (!name) return "Enter a name.";
+    const id = crypto.randomUUID();
+    const error = addPlayer(game, id, name);
+    if (error) return error;
+    socket.playerId = id;
+    send(socket, { type: "welcome", playerId: id });
+    return null;
+  }
+
+  // Everything else needs you to be in the game.
+  const playerId = socket.playerId;
+  if (!game.players.some((p) => p.id === playerId)) return "Join the game first.";
+
+  switch (msg.type) {
+    case "leave":
+      if (game.phase !== "lobby") return "You can only leave before the game starts.";
+      game.players = game.players.filter((p) => p.id !== playerId);
+      socket.playerId = null;
+      return null;
+    case "start":
+      return startGame(game);
+    case "draftPick":
+      return draftPick(game, playerId, msg.index);
+    case "playCard":
+      return playCard(game, playerId, msg.index);
+    case "pass":
+      return pass(game, playerId);
+    case "reset":
+      resetGame();
+      return null;
+    default:
+      return "Unknown action.";
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// 4. Connections
+// ---------------------------------------------------------------------------------------------
+
+const wss = new WebSocketServer({ server, path: "/ws" });
+
+function send(socket, msg) {
+  if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(msg));
+}
+
+/** Send everyone their own view of the game. */
+function broadcast() {
+  const connected = [...wss.clients].map((s) => s.playerId).filter(Boolean);
+  for (const socket of wss.clients) {
+    send(socket, { type: "state", game: viewFor(game, socket.playerId), connected });
+  }
+}
+
+wss.on("connection", (socket) => {
+  socket.playerId = null;
+  broadcast();
+
+  socket.on("message", (data) => {
+    let msg;
+    try {
+      msg = JSON.parse(data);
+    } catch {
+      return;
+    }
+    let error;
+    try {
+      error = handle(socket, msg);
+    } catch (err) {
+      // A bug in the rules shouldn't crash the server for everyone.
+      console.error("Error handling", msg, err);
+      error = "Something went wrong on the server.";
+    }
+    if (error) send(socket, { type: "error", message: error });
+    broadcast();
+  });
+
+  socket.on("close", broadcast);
+});
+
+server.listen(PORT, "0.0.0.0", () => {
   console.log(`Capital server running on port ${PORT}`);
-  console.log(`  On this machine: http://localhost:${PORT}`);
-  console.log(`  From other devices: http://<this machine's IP>:${PORT}  (find the IP with: hostname -I)`);
 });

@@ -1,0 +1,79 @@
+// Carrying out card effects: the `effects` lists in cards.js.
+//
+// Each kind of effect from the list at the top of cards.js gets a case below.
+// Kinds that need things the game doesn't have yet (units, choices, battles...) are marked TODO:
+// for now they only write a note in the log, so you can see they were skipped.
+
+const { drawCards } = require("./decks");
+const { log } = require("./state");
+
+/**
+ * Carry out a list of effects for a player, in order.
+ * `info` holds extra details some effects need, e.g. { inDraft: true } while drafting.
+ * Returns false if a step couldn't be done (e.g. not enough coins to pay), true otherwise.
+ */
+function runEffects(game, player, effects, info = {}) {
+  for (const effect of effects) {
+    const ok = runEffect(game, player, effect, info);
+    if (!ok) return false;
+  }
+  return true;
+}
+
+function runEffect(game, player, effect, info) {
+  switch (effect.type) {
+    // ---- Resources and cards ----
+    case "gain":
+      player[effect.resource] += effect.amount;
+      return true;
+
+    case "pay":
+      if (player[effect.resource] < effect.amount) return false; // can't afford it
+      player[effect.resource] -= effect.amount;
+      return true;
+
+    case "draw":
+      drawCards(player, effect.amount);
+      return true;
+
+    // ---- Conditions ----
+    case "ifGainedInDraft":
+      return runEffects(game, player, info.inDraft ? effect.then : effect.otherwise, info);
+
+    case "forEach": {
+      const times = count(game, player, effect.count);
+      for (let i = 0; i < times; i++) runEffects(game, player, effect.effects, info);
+      return true;
+    }
+
+    // ---- Not built yet ----
+    case "strength": // TODO: needs battles
+    case "moveTotal": // TODO: needs units on the board
+    case "moveUnits": // TODO: needs units on the board
+    case "sendUnit": // TODO: needs units on the board
+    case "trashThis": // TODO: needs the trash rules
+    case "trashFromHand": // TODO: needs the player to choose a card
+    case "optional": // TODO: needs the player to choose yes or no
+    case "playThis": // TODO
+    case "setAside": // TODO
+      log(game, `(Not built yet: "${effect.type}" effect was skipped.)`);
+      return true;
+
+    default:
+      throw new Error(`Unknown effect type "${effect.type}". Add it to cards.js's list and to effects.js.`);
+  }
+}
+
+/** Count things for "forEach" effects. */
+function count(game, player, what) {
+  switch (what) {
+    case "buildingsWithYourUnits": // TODO: needs units on the board
+    case "yourUnitsInBarracks": // TODO: needs units on the board
+      log(game, `(Not built yet: counting "${what}", counted as 0.)`);
+      return 0;
+    default:
+      throw new Error(`Unknown thing to count: "${what}"`);
+  }
+}
+
+module.exports = { runEffects };

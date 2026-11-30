@@ -1,0 +1,30 @@
+// Years: what happens at the start and end of each year.
+// (In their own file because both the draft and the turns need them.)
+
+const settings = require("./settings");
+const { log } = require("./state");
+const { drawCards } = require("./decks");
+
+/** Start of a year: everyone clears their cards from last year and draws a new hand. */
+function beginYear(game) {
+  game.phase = "playing";
+  for (const player of game.players) {
+    player.discard.push(...player.hand, ...player.inPlay, ...player.setAside);
+    player.hand = [];
+    player.inPlay = [];
+    player.setAside = [];
+    player.passed = false;
+    drawCards(player, settings.handSize);
+  }
+  game.turn = game.firstPlayer;
+  log(game, `Year ${game.year} begins. ${game.players[game.turn].name} goes first.`);
+}
+
+/** End of a year: move to the next year, and the next player goes first. */
+function endYear(game) {
+  game.year++;
+  game.firstPlayer = (game.firstPlayer + 1) % game.players.length;
+  beginYear(game);
+}
+
+module.exports = { beginYear, endYear };

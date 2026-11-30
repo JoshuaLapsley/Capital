@@ -1,0 +1,100 @@
+// The flow of the game: starting it, turns, and the actions a player can take.
+//
+// Every action function returns an error message if the action isn't allowed, or null if it worked.
+// The server will call these when a player clicks something.
+
+const settings = require("./settings");
+const { log } = require("./state");
+const { getCard, buildDeck, shuffle } = require("./decks");
+const { runEffects } = require("./effects");
+const { endYear } = require("./years");
+const { startDraft } = require("./draft");
+
+// ---------- Starting the game ----------
+
+function startGame(game) {
+  if (game.phase !== "lobby") return "The game has already started.";
+  if (game.players.length !== settings.players) return `The game needs exactly ${settings.players} players.`;
+
+  // Shuffle the shared year decks.
+  for (const deckName of Object.keys(game.yearDecks)) {
+    game.yearDecks[deckName] = shuffle(buildDeck(deckName));
+  }
+
+  // Everyone gets their own shuffled starting deck.
+  for (const player of game.players) {
+    player.deck = shuffle(buildDeck("starting"));
+  }
+
+  log(game, "The game has started.");
+
+  // The opening draft comes first. Year 0 begins when it's over (see draft.js).
+  startDraft(game);
+  return null;
+}
+
+// ---------- Turns ----------
+
+function isTheirTurn(game, playerId) {
+  return game.phase === "playing" && game.players[game.turn].id === playerId;
+}
+
+/** Move to the next player who hasn't passed. If everyone has passed, the year ends. */
+function nextTurn(game) {
+  if (game.phase !== "playing") return; // e.g. someone just won
+  for (let step = 1; step <= game.players.length; step++) {
+    const next = (game.turn + step) % game.players.length;
+    if (!game.players[next].passed) {
+      game.turn = next;
+      return;
+    }
+  }
+  endYear(game);
+}
+
+// ---------- Actions a player can take on their turn ----------
+
+/** Play the card at position `handIndex` in your hand. */
+function playCard(game, playerId, handIndex) {
+  if (!isTheirTurn(game, playerId)) return "It's not your turn.";
+  const player = game.players[game.turn];
+  const cardId = player.hand[handIndex];
+  if (cardId === undefined) return "You don't have that card.";
+  const card = getCard(cardId);
+  if (card.type !== "action") return "Only action cards can be played on your turn.";
+
+  // Move the card from your hand into play, then do what it says.
+  player.hand.splice(handIndex, 1);
+  player.inPlay.push(cardId);
+  log(game, `${player.name} played ${card.name}: ${card.whenPlayed.text}`);
+  runEffects(game, player, card.whenPlayed.effects);
+
+  checkForWinner(game);
+  nextTurn(game);
+  return null;
+}
+
+/** Pass: you're done for the rest of this year. */
+function pass(game, playerId) {
+  if (!isTheirTurn(game, playerId)) return "It's not your turn.";
+  const player = game.players[game.turn];
+  player.passed = true;
+  log(game, `${player.name} passed.`);
+  nextTurn(game);
+  return null;
+}
+
+// TODO: taking a building action (needs the buildings' rules).
+
+// ---------- Winning ----------
+
+function checkForWinner(game) {
+  const winner = game.players.find((p) => p.power >= settings.powerToWin);
+  if (winner) {
+    game.phase = "finished";
+    game.winner = winner.id;
+    log(game, `${winner.name} reached ${settings.powerToWin} power and wins!`);
+  }
+}
+
+module.exports = { startGame, playCard, pass, isTheirTurn };
