@@ -67,7 +67,7 @@ function playCard(game, playerId, handIndex) {
   player.hand.splice(handIndex, 1);
   player.inPlay.push(cardId);
   log(game, `${player.name} played ${card.name}: ${card.whenPlayed.text}`);
-  runEffects(game, player, card.whenPlayed.effects);
+  runEffects(game, player, card.whenPlayed.effects, { cardId, cardName: card.name });
 
   checkForWinner(game);
   nextTurn(game);

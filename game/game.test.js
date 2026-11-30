@@ -8,6 +8,7 @@ const { createGame, addPlayer } = require("./state");
 const { startGame, playCard, pass } = require("./turns");
 const { draftPick } = require("./draft");
 const { buildDeck } = require("./decks");
+const { runEffects } = require("./effects");
 
 /** A game with the 4 players Alice, Bob, Cat and Dan, started, so it's in the draft. */
 function newGameInDraft() {
@@ -211,4 +212,45 @@ test("when all 4 players pass, the next year starts and the next player goes fir
   for (const id of ["a", "b", "c", "d"]) pass(game, id);
   assert.equal(game.year, 1);
   assert.equal(game.turn, 1); // Bob goes first in year 1
+});
+
+// ---- Trashing ----
+
+test("trashThis: the card leaves the player's play area and goes into the trash", () => {
+  const { game, alice } = newGame();
+  alice.inPlay = ["quiver", "mine"];
+  const ok = runEffects(game, alice, [{ type: "trashThis" }], { cardId: "quiver", cardName: "Quiver" });
+  assert.equal(ok, true);
+  assert.deepEqual(alice.inPlay, ["mine"]);
+  assert.deepEqual(game.trash, ["quiver"]);
+});
+
+test("trashThis: if the card is in the deck instead, it's taken from the deck", () => {
+  const { game, alice } = newGame();
+  alice.inPlay = [];
+  alice.deck = ["rake", "quiver"];
+  runEffects(game, alice, [{ type: "trashThis" }], { cardId: "quiver", cardName: "Quiver" });
+  assert.deepEqual(alice.deck, ["rake"]);
+  assert.deepEqual(game.trash, ["quiver"]);
+});
+
+test("trashThis: only one copy is trashed", () => {
+  const { game, alice } = newGame();
+  alice.inPlay = ["mine", "mine"];
+  runEffects(game, alice, [{ type: "trashThis" }], { cardId: "mine", cardName: "Mine" });
+  assert.deepEqual(alice.inPlay, ["mine"]);
+  assert.deepEqual(game.trash, ["mine"]);
+});
+
+test("trashThis: if the card isn't there, nothing is trashed and the step fails", () => {
+  const { game, alice } = newGame();
+  alice.inPlay = [];
+  alice.deck = [];
+  alice.hand = [];
+  alice.discard = [];
+  const ok = runEffects(game, alice, [{ type: "trashThis" }, { type: "gain", resource: "coins", amount: 5 }],
+    { cardId: "quiver", cardName: "Quiver" });
+  assert.equal(ok, false);
+  assert.deepEqual(game.trash, []);
+  assert.equal(alice.coins, 15); // the step after it didn't happen either
 });

@@ -56,7 +56,7 @@ function draftPick(game, playerId, poolIndex) {
   log(game, `${player.name} drafted ${card.name}.`);
 
   // Drafting counts as gaining the card.
-  runEffects(game, player, card.whenGained.effects, { inDraft: true });
+  runEffects(game, player, card.whenGained.effects, { cardId, cardName: card.name, inDraft: true });
 
   // Next pick, or the end of the round.
   game.draft.picksLeft.shift();
