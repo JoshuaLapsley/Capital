@@ -1,22 +1,42 @@
 // The game table, used for the draft, the years of play, and the end of the game.
-// It's made of these parts, top to bottom:
-//   StatusBar   - the year, whose turn it is, and the deck sizes
-//   DraftPool   - the cards out to pick from (only during the draft)
-//   ChoicePrompt - the question, when a card asks a player to choose something
-//   BuildingList - the buildings and their actions (on your turn: use one instead of playing a card)
-//   PlayerList  - each player's resources and cards
-//   GameLog     - what's happened so far
-//   HandDock    - your hand, fixed to the bottom of the screen
+//
+// Layout:
+//   ┌────────────┬──────────────────────────────┐
+//   │ PlayerList │ StatusBar                    │
+//   │ (always    │ DraftPool / ChoicePrompt     │  (only when there's a draft or a choice)
+//   │  there)    │ Tabs: Buildings | Board      │
+//   │            │ the open tab                 │
+//   │            │ GameLog                      │
+//   └────────────┴──────────────────────────────┘
+//   HandDock: your hand, fixed to the bottom of the screen
+//
+// The parts:
+//   PlayerList   - every player's resources and cards, down the left side
+//   StatusBar    - the year, whose turn it is, and the deck sizes
+//   DraftPool    - the cards out to pick from (only during the draft)
+//   ChoicePrompt - the question, when a card or building asks a player to choose something
+//   BuildingList - the "Buildings" tab: the buildings and their actions
+//   BoardTab     - the "Board" tab (coming soon)
+//   GameLog      - what's happened so far
+//   HandDock     - your hand
 
+import { useState } from "react";
 import type { Building, GameView, PlayerView, Send } from "../types";
 import { isMyTurn } from "../gameHelpers";
+import { Tabs } from "../common/Tabs";
 import { StatusBar } from "../table/StatusBar";
 import { DraftPool } from "../table/DraftPool";
 import { ChoicePrompt } from "../choices/ChoicePrompt";
 import { PlayerList } from "../table/PlayerList";
 import { BuildingList } from "../table/BuildingList";
+import { BoardTab } from "../table/BoardTab";
 import { GameLog } from "../table/GameLog";
 import { HandDock } from "../table/HandDock";
+
+const TABS = [
+  { id: "buildings", label: "Buildings" },
+  { id: "board", label: "Board" },
+];
 
 interface TableScreenProps {
   game: GameView;
@@ -28,15 +48,26 @@ interface TableScreenProps {
 
 export function TableScreen({ game, me, buildings, connected, send }: TableScreenProps) {
   const myTurn = isMyTurn(game, me);
+  const [tab, setTab] = useState("buildings"); // which tab is open
 
   return (
     <div className="table">
-      <StatusBar game={game} me={me} />
-      {game.phase === "draft" && <DraftPool game={game} myPick={myTurn} send={send} />}
-      <ChoicePrompt game={game} me={me} send={send} />
-      {game.phase !== "draft" && <BuildingList game={game} me={me} buildings={buildings} myTurn={myTurn} send={send} />}
-      <PlayerList game={game} me={me} connected={connected} />
-      <GameLog lines={game.log} />
+      <aside className="sidebar">
+        <PlayerList game={game} me={me} connected={connected} />
+      </aside>
+
+      <div className="table-main">
+        <StatusBar game={game} me={me} />
+        {game.phase === "draft" && <DraftPool game={game} myPick={myTurn} send={send} />}
+        <ChoicePrompt game={game} me={me} send={send} />
+
+        <Tabs tabs={TABS} current={tab} onChange={setTab} />
+        {tab === "buildings" && <BuildingList game={game} me={me} buildings={buildings} myTurn={myTurn} send={send} />}
+        {tab === "board" && <BoardTab />}
+
+        <GameLog lines={game.log} />
+      </div>
+
       <HandDock game={game} me={me} myTurn={myTurn} send={send} />
     </div>
   );

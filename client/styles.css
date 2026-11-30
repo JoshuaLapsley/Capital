@@ -1,6 +1,6 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; background: #f4efe4; color: #2b2116; }
-main { max-width: 1200px; margin: 0 auto; padding: 16px 16px 280px; } /* bottom space for the hand */
+main { max-width: 1400px; margin: 0 auto; padding: 16px; }
 main.center { padding-top: 40vh; text-align: center; }
 header { display: flex; align-items: center; gap: 16px; }
 h1 { margin: 0 0 12px; }
@@ -22,11 +22,19 @@ input { font: inherit; padding: 8px; border: 1px solid #c9b98f; border-radius: 6
 .tag { font-size: 12px; background: #e2d8c3; padding: 1px 6px; border-radius: 4px; }
 
 /* Table */
-.table { display: flex; flex-direction: column; gap: 12px; }
+/* The table: players down the left, everything else on the right */
+.table { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; align-items: start; padding-bottom: 250px; } /* bottom space for the hand */
+.table-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+/* The players column stays in view while the rest scrolls (it stops above the hand at the bottom). */
+.sidebar { position: sticky; top: 16px; max-height: calc(100vh - 260px); overflow-y: auto; }
+@media (max-width: 900px) {
+  .table { grid-template-columns: 1fr; }
+  .sidebar { position: static; max-height: none; }
+}
 .status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .badge { background: #2b2116; color: #e9c46a; padding: 4px 10px; border-radius: 4px; font-size: 13px; font-weight: 600; }
 .mine { color: #8a5a00; }
-.players { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.players { display: flex; flex-direction: column; gap: 10px; }
 .player { display: flex; flex-direction: column; gap: 4px; }
 .player.active { border-color: #e9c46a; box-shadow: 0 0 0 2px #e9c46a; }
 .log { margin: 0; padding-left: 18px; font-size: 13px; max-height: 200px; overflow-y: auto; }
@@ -71,3 +79,16 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 .choice.exchange { align-items: center; }
 .choice .amount { min-width: 2.5em; text-align: center; font-size: 20px; font-weight: 700; }
 .choice .row button.quiet { padding: 4px 12px; }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; border-bottom: 2px solid #e2d8c3; }
+.tab { background: none; color: #7a6a52; border-radius: 6px 6px 0 0; padding: 8px 18px; margin-bottom: -2px; border-bottom: 2px solid transparent; }
+.tab:hover { color: #2b2116; }
+.tab.current { color: #2b2116; font-weight: 700; border-bottom-color: #2b2116; background: #fffdf7; }
+.board-placeholder { min-height: 200px; }
+
+/* Compact player panels in the left column, so all 4 players fit on screen */
+.sidebar .player { padding: 8px 10px; gap: 2px; }
+.sidebar .player .muted { font-size: 13px; }
+.sidebar .player .cards.small { gap: 4px; }
+.sidebar .card.thumb { width: 30px; }
