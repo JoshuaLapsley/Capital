@@ -9,6 +9,7 @@ const { getCard, buildDeck, shuffle } = require("./decks");
 const { runEffects, WAITING } = require("./effects");
 const { endYear } = require("./years");
 const { startDraft } = require("./draft");
+const buildings = require("./buildings");
 
 // ---------- Starting the game ----------
 
@@ -106,7 +107,40 @@ function pass(game, playerId) {
   return null;
 }
 
-// TODO: taking a building action (needs the buildings' rules).
+/**
+ * Take an action at a building, e.g. useBuilding(game, "a", "city_center", "power").
+ * Each building can only be used a limited number of times per year (see buildings.js).
+ */
+function useBuilding(game, playerId, buildingId, actionId) {
+  if (waitingForChoice(game)) return waitingForChoice(game);
+  if (!isTheirTurn(game, playerId)) return "It's not your turn.";
+  const player = game.players[game.turn];
+
+  const building = buildings.find((b) => b.id === buildingId);
+  if (!building) return "There's no such building.";
+  const action = building.actions.find((a) => a.id === actionId);
+  if (!action) return `${building.name} doesn't have that action.`;
+  if (game.buildingActionsLeft[building.id] <= 0) return `${building.name} has no actions left this year.`;
+  if (!canAfford(player, action.effects)) return "You can't afford that.";
+
+  // Use up one of the building's actions for this year, then do what the action says.
+  game.buildingActionsLeft[building.id]--;
+  log(game, `${player.name} used ${building.name}: ${action.label}.`);
+  const result = runEffects(game, player, action.effects, { whenFinished: "endTurn" });
+
+  if (result === WAITING) return null; // a choice came up; choices.js finishes the turn
+  finishTurn(game);
+  return null;
+}
+
+/** Can the player pay for every "pay" step in these effects? (Checked first, so nothing happens if they can't.) */
+function canAfford(player, effects) {
+  const cost = {};
+  for (const effect of effects) {
+    if (effect.type === "pay") cost[effect.resource] = (cost[effect.resource] || 0) + effect.amount;
+  }
+  return Object.entries(cost).every(([resource, amount]) => player[resource] >= amount);
+}
 
 // ---------- Winning ----------
 
@@ -119,4 +153,4 @@ function checkForWinner(game) {
   }
 }
 
-module.exports = { startGame, playCard, pass, isTheirTurn, finishTurn, waitingForChoice };
+module.exports = { startGame, playCard, useBuilding, pass, isTheirTurn, finishTurn, waitingForChoice };

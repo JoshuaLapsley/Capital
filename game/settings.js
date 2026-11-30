@@ -11,7 +11,7 @@ module.exports = {
 
   powerToWin: 10, // the first player to reach this much power wins
 
-  buildingActionsPerYear: 2, // how many times each building can be used per year (not used yet)
+  buildingActionsPerYear: 2, // how many times each building can be used per year, shared by all players
 
   players: 4, // the game is always played with exactly 4 players
 };

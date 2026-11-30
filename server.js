@@ -13,8 +13,9 @@ const crypto = require("node:crypto");
 const { WebSocketServer } = require("ws");
 
 const cards = require("./cards");
+const buildings = require("./game/buildings");
 const { createGame, addPlayer } = require("./game/state");
-const { startGame, playCard, pass } = require("./game/turns");
+const { startGame, playCard, useBuilding, pass } = require("./game/turns");
 const { draftPick } = require("./game/draft");
 const { answerChoice } = require("./game/choices");
 const { viewFor } = require("./game/view");
@@ -73,6 +74,10 @@ const server = http.createServer((req, res) => {
     // Every card's details, so the page can show names, text and images.
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(cards));
+  } else if (urlPath === "/api/buildings") {
+    // Every building and its actions, so the page can show the building buttons.
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(buildings));
   } else if (urlPath.startsWith("/Cards/")) {
     sendFile(res, CARD_IMAGES, urlPath.slice("/Cards/".length));
   } else if (urlPath === "/") {
@@ -105,6 +110,7 @@ function resetGame() {
 //   { type: "start" }                   start the game (needs 4 players)
 //   { type: "draftPick", index }        pick a card from the draft
 //   { type: "playCard", index }         play a card from your hand
+//   { type: "useBuilding", building, action }   take an action at a building, e.g. "city_center", "power"
 //   { type: "pass" }                    pass for the rest of the year
 //   { type: "choose", handIndex }       answer a card's question, e.g. which card to trash
 //   { type: "choose", skip: true }      answer by choosing nothing, e.g. don't trash a card
@@ -151,6 +157,8 @@ function handle(socket, msg) {
       return draftPick(game, playerId, msg.index);
     case "playCard":
       return playCard(game, playerId, msg.index);
+    case "useBuilding":
+      return useBuilding(game, playerId, msg.building, msg.action);
     case "pass":
       return pass(game, playerId);
     case "choose":

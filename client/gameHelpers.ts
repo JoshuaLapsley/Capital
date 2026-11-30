@@ -34,5 +34,5 @@ export function statusText(game: GameView, me: PlayerView): string {
   if (game.phase === "finished") return `${winner(game)?.name} wins!`;
   if (game.pendingChoice) return isMyChoice(game, me) ? "Your choice" : `${chooser(game)?.name} is choosing…`;
   if (game.phase === "draft") return mine ? "Your pick: choose a card" : `${current.name} is picking…`;
-  return mine ? "Your turn: play an action card, or pass" : `${current.name}'s turn`;
+  return mine ? "Your turn: play an action card, use a building, or pass" : `${current.name}'s turn`;
 }

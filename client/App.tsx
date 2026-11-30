@@ -14,7 +14,7 @@ import { LobbyScreen } from "./screens/LobbyScreen";
 import { TableScreen } from "./screens/TableScreen";
 
 export function App() {
-  const { game, cards, me, connected, error, online, send } = useGame();
+  const { game, cards, buildings, me, connected, error, online, send } = useGame();
 
   if (!online || !game) return <ConnectingScreen />;
 
@@ -29,7 +29,7 @@ export function App() {
         ) : game.phase === "lobby" ? (
           <LobbyScreen game={game} me={me} connected={connected} send={send} />
         ) : (
-          <TableScreen game={game} me={me} connected={connected} send={send} />
+          <TableScreen game={game} me={me} buildings={buildings} connected={connected} send={send} />
         )}
       </main>
     </CardLibrary>

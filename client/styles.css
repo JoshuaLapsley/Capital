@@ -59,3 +59,10 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 .choice.mine { background: #e9c46a; color: #2b2116; display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; box-shadow: 0 0 0 2px #b8902f; }
 .hand.choosing { box-shadow: 0 -4px 0 #e9c46a inset, 0 -6px 20px rgba(233,196,106,.5); }
 .hand.choosing button.card img { box-shadow: 0 0 0 2px #e9c46a; }
+
+/* Buildings */
+.buildings { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.building { display: flex; flex-direction: column; gap: 6px; border: 1px solid #e2d8c3; border-radius: 6px; padding: 10px; background: #faf6ec; }
+.building .row { justify-content: space-between; }
+.building button { font-size: 13px; padding: 6px 10px; text-align: left; }
+.building.used-up { opacity: .55; }

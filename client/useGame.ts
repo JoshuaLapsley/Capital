@@ -2,7 +2,7 @@
 // and gives the page the latest game state.
 
 import { useEffect, useRef, useState } from "react";
-import type { Action, Card, GameView } from "./types";
+import type { Action, Building, Card, GameView } from "./types";
 
 // Your seat is remembered per browser tab (sessionStorage), so a refresh keeps your seat,
 // and you can open 4 tabs to test as 4 different players.
@@ -23,16 +23,20 @@ export function useGame() {
   const [game, setGame] = useState<GameView | null>(null);
   const [connected, setConnected] = useState<string[]>([]);
   const [cards, setCards] = useState<Record<string, Card>>({});
+  const [buildings, setBuildings] = useState<Building[]>([]);
   const [myId, setMyId] = useState<string | null>(sessionStorage.getItem(SEAT_KEY));
   const [error, setError] = useState<string | null>(null);
   const [online, setOnline] = useState(false);
   const socket = useRef<WebSocket | null>(null);
 
-  // Load every card's details once.
+  // Load every card's and building's details once.
   useEffect(() => {
     fetch("/api/cards")
       .then((r) => r.json())
       .then((list: Card[]) => setCards(Object.fromEntries(list.map((c) => [c.id, c]))));
+    fetch("/api/buildings")
+      .then((r) => r.json())
+      .then(setBuildings);
   }, []);
 
   // Connect, and reconnect after a second if the connection drops.
@@ -83,5 +87,5 @@ export function useGame() {
   }
 
   const me = game?.players.find((p) => p.id === myId) ?? null;
-  return { game, cards, me, connected, error, online, send };
+  return { game, cards, buildings, me, connected, error, online, send };
 }

@@ -5,7 +5,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const settings = require("./settings");
 const { createGame, addPlayer } = require("./state");
-const { startGame, playCard, pass } = require("./turns");
+const { startGame, playCard, useBuilding, pass } = require("./turns");
 const { draftPick } = require("./draft");
 const { buildDeck } = require("./decks");
 const { runEffects } = require("./effects");
@@ -336,4 +336,74 @@ test("you can choose not to trash a card: nothing is trashed, no coins, and the 
   assert.equal(alice.coins, 15);
   assert.equal(game.pendingChoice, null);
   assert.equal(game.turn, 1);
+});
+
+// ---- Building actions ----
+
+test("at the start of each year, every building has 2 actions", () => {
+  const { game } = newGame();
+  assert.deepEqual(game.buildingActionsLeft, {
+    midden: 2, bank: 2, stables: 2, city_center: 2, market: 2, bakery: 2,
+  });
+});
+
+test("City Center: pay 10 coins for 1 power, and the turn moves on", () => {
+  const { game, alice } = newGame();
+  assert.equal(useBuilding(game, "a", "city_center", "power"), null);
+  assert.equal(alice.coins, 5);
+  assert.equal(alice.power, 1);
+  assert.equal(game.buildingActionsLeft.city_center, 1);
+  assert.equal(game.turn, 1); // Bob's turn
+});
+
+test("City Center: pay 4 coins for a citizen (for now, nothing else happens)", () => {
+  const { game, alice } = newGame();
+  assert.equal(useBuilding(game, "a", "city_center", "citizen"), null);
+  assert.equal(alice.coins, 11);
+  assert.equal(alice.power, 0);
+});
+
+test("you can't use a building action you can't afford, and nothing is used up", () => {
+  const { game, alice } = newGame();
+  alice.coins = 9;
+  assert.equal(useBuilding(game, "a", "city_center", "power"), "You can't afford that.");
+  assert.equal(alice.coins, 9);
+  assert.equal(game.buildingActionsLeft.city_center, 2);
+  assert.equal(game.turn, 0); // still Alice's turn
+});
+
+test("a building can only be used twice a year, by anyone", () => {
+  const { game } = newGame();
+  useBuilding(game, "a", "city_center", "citizen");
+  useBuilding(game, "b", "city_center", "citizen");
+  assert.equal(useBuilding(game, "c", "city_center", "power"), "City Center has no actions left this year.");
+  assert.equal(game.turn, 2); // still Cat's turn
+});
+
+test("building actions are refilled at the start of the next year", () => {
+  const { game } = newGame();
+  useBuilding(game, "a", "city_center", "citizen");
+  useBuilding(game, "b", "city_center", "citizen");
+  for (const id of ["c", "d", "a", "b"]) pass(game, id);
+  assert.equal(game.year, 1);
+  assert.equal(game.buildingActionsLeft.city_center, 2);
+});
+
+test("you can't use a building when it's not your turn", () => {
+  const { game } = newGame();
+  assert.equal(useBuilding(game, "b", "city_center", "power"), "It's not your turn.");
+});
+
+test("buildings whose actions aren't built yet can't be used", () => {
+  const { game } = newGame();
+  assert.equal(useBuilding(game, "a", "bank", "anything"), "Bank doesn't have that action.");
+  assert.equal(useBuilding(game, "a", "castle", "power"), "There's no such building.");
+});
+
+test("buying your 10th power at the City Center wins the game", () => {
+  const { game, alice } = newGame();
+  alice.power = 9;
+  useBuilding(game, "a", "city_center", "power");
+  assert.equal(game.phase, "finished");
+  assert.equal(game.winner, "a");
 });

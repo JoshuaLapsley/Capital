@@ -12,6 +12,19 @@ export interface Card {
   image: string; // e.g. "Cards/0-4/Buggy.png"
 }
 
+/** A building and the actions you can take there (from game/buildings.js). */
+export interface Building {
+  id: string;
+  name: string;
+  actions: BuildingAction[]; // empty = not built yet
+}
+
+export interface BuildingAction {
+  id: string;
+  label: string; // e.g. "Pay 10 coins for 1 power"
+  effects: { type: string; resource?: string; amount?: number }[];
+}
+
 export interface PlayerView {
   id: string;
   name: string;
@@ -35,6 +48,7 @@ export interface GameView {
   firstPlayer: number;
   winner: string | null;
   draft: { round: number; pool: string[]; picksLeft: number[] } | null;
+  buildingActionsLeft: Record<string, number>; // building id -> uses left this year
   pendingChoice: PendingChoice | null; // a card is waiting for a player to choose something
   trash: string[];
   log: string[];
@@ -56,6 +70,7 @@ export type Action =
   | { type: "start" }
   | { type: "draftPick"; index: number }
   | { type: "playCard"; index: number }
+  | { type: "useBuilding"; building: string; action: string }
   | { type: "pass" }
   | { type: "choose"; handIndex: number }
   | { type: "choose"; skip: true }
