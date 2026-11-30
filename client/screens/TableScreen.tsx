@@ -12,7 +12,7 @@ import type { Building, GameView, PlayerView, Send } from "../types";
 import { isMyTurn } from "../gameHelpers";
 import { StatusBar } from "../table/StatusBar";
 import { DraftPool } from "../table/DraftPool";
-import { ChoicePrompt } from "../table/ChoicePrompt";
+import { ChoicePrompt } from "../choices/ChoicePrompt";
 import { PlayerList } from "../table/PlayerList";
 import { BuildingList } from "../table/BuildingList";
 import { GameLog } from "../table/GameLog";

@@ -59,8 +59,18 @@ export interface GameView {
 /** A question a card is asking a player, e.g. Scraps: "Choose a card from your hand to trash." */
 export interface PendingChoice {
   playerId: string; // who has to choose
-  kind: "trashFromHand";
+  kind: "trashFromHand" | "exchange";
   prompt: string; // the question, as shown on screen
+  details: ExchangeDetails | Record<string, never>; // extra info for some kinds of question
+}
+
+/** For "exchange" questions, e.g. the Bakery: spend between min and max coins, get `rate` food for each. */
+export interface ExchangeDetails {
+  give: string; // e.g. "coins"
+  get: string; // e.g. "food"
+  rate: number; // how many you get for each one you give
+  min: number;
+  max: number;
 }
 
 // Messages the browser sends to the server.
@@ -74,6 +84,7 @@ export type Action =
   | { type: "pass" }
   | { type: "choose"; handIndex: number }
   | { type: "choose"; skip: true }
+  | { type: "choose"; amount: number }
   | { type: "reset" };
 
 /** The function components use to send an action to the server. */

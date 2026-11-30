@@ -323,7 +323,10 @@ test("other players see who is choosing and what, but not the card's hidden step
   alice.hand = ["scraps", "rake"];
   playCard(game, "a", 0);
   const bobsView = viewFor(game, "b");
-  assert.deepEqual(Object.keys(bobsView.pendingChoice).sort(), ["kind", "playerId", "prompt"]);
+  assert.equal(bobsView.pendingChoice.playerId, "a");
+  for (const hidden of ["ifChosen", "after", "info"]) {
+    assert.ok(!(hidden in bobsView.pendingChoice), `${hidden} should stay on the server`);
+  }
 });
 
 test("you can choose not to trash a card: nothing is trashed, no coins, and the turn ends", () => {
@@ -342,9 +345,9 @@ test("you can choose not to trash a card: nothing is trashed, no coins, and the 
 
 test("at the start of each year, every building has 2 actions", () => {
   const { game } = newGame();
-  assert.deepEqual(game.buildingActionsLeft, {
-    midden: 2, bank: 2, stables: 2, city_center: 2, market: 2, bakery: 2,
-  });
+  for (const building of require("./buildings")) {
+    assert.equal(game.buildingActionsLeft[building.id], 2, building.name);
+  }
 });
 
 test("City Center: pay 10 coins for 1 power, and the turn moves on", () => {
@@ -406,4 +409,59 @@ test("buying your 10th power at the City Center wins the game", () => {
   useBuilding(game, "a", "city_center", "power");
   assert.equal(game.phase, "finished");
   assert.equal(game.winner, "a");
+});
+
+// ---- The Bakery: spend coins, get 2 food for each ----
+
+test("the Bakery asks how many coins to spend (from 1 up to all your coins)", () => {
+  const { game } = newGame();
+  assert.equal(useBuilding(game, "a", "bakery", "bake"), null);
+  assert.equal(game.pendingChoice.kind, "exchange");
+  assert.equal(game.pendingChoice.details.min, 1);
+  assert.equal(game.pendingChoice.details.max, 15);
+  assert.equal(game.turn, 0); // still Alice's turn while she decides
+});
+
+test("spending 3 coins at the Bakery gives 6 food, and the turn moves on", () => {
+  const { game, alice } = newGame();
+  useBuilding(game, "a", "bakery", "bake");
+  assert.equal(answerChoice(game, "a", { amount: 3 }), null);
+  assert.equal(alice.coins, 12);
+  assert.equal(alice.food, 21);
+  assert.equal(game.buildingActionsLeft.bakery, 1);
+  assert.equal(game.pendingChoice, null);
+  assert.equal(game.turn, 1);
+});
+
+test("you can spend all your coins at the Bakery", () => {
+  const { game, alice } = newGame();
+  useBuilding(game, "a", "bakery", "bake");
+  answerChoice(game, "a", { amount: 15 });
+  assert.equal(alice.coins, 0);
+  assert.equal(alice.food, 45);
+});
+
+test("the Bakery refuses 0, more coins than you have, and part-coins", () => {
+  const { game, alice } = newGame();
+  useBuilding(game, "a", "bakery", "bake");
+  assert.equal(answerChoice(game, "a", { amount: 0 }), "Choose at least 1.");
+  assert.equal(answerChoice(game, "a", { amount: 16 }), "You only have 15 coins.");
+  assert.equal(answerChoice(game, "a", { amount: 1.5 }), "Choose at least 1.");
+  assert.equal(alice.coins, 15); // nothing changed
+  assert.notEqual(game.pendingChoice, null); // still waiting for a good answer
+});
+
+test("with no coins, you can't use the Bakery (so you don't waste it)", () => {
+  const { game, alice } = newGame();
+  alice.coins = 0;
+  assert.equal(useBuilding(game, "a", "bakery", "bake"), "You can't afford that.");
+  assert.equal(game.buildingActionsLeft.bakery, 2);
+  assert.equal(game.turn, 0);
+});
+
+test("everyone sees what Alice is deciding at the Bakery", () => {
+  const { game } = newGame();
+  useBuilding(game, "a", "bakery", "bake");
+  const bobsView = viewFor(game, "b");
+  assert.deepEqual(bobsView.pendingChoice.details, { give: "coins", get: "food", rate: 2, min: 1, max: 15 });
 });

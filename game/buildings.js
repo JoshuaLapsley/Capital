@@ -63,6 +63,43 @@ module.exports = [
   {
     id: "bakery",
     name: "Bakery",
-    actions: [], // TODO
+    actions: [
+      {
+        id: "bake",
+        label: "Spend coins for food (each coin gives 2 food)",
+        // The player is asked how many coins to spend.
+        effects: [{ type: "exchange", give: "coins", get: "food", rate: 2 }],
+      },
+    ],
+  },
+  {
+    id: "blackSmith",
+    name: "Blacksmith",
+    actions: [
+      {
+        id: "draw1",
+        label: "Pay 2 coins for 1 card",
+        effects: [
+          { type: "pay", resource: "coins", amount: 2 },
+          { type: "draw", amount: 1 },
+        ],
+      },
+      {
+        id: "draw2",
+        label: "Pay 5 coins for 2 cards",
+        effects: [
+          { type: "pay", resource: "coins", amount: 5 },
+          { type: "draw", amount: 2 },
+        ],
+      },
+      {
+        id: "draw3",
+        label: "Pay 8 coins for 3 cards",
+        effects: [
+          { type: "pay", resource: "coins", amount: 8 },
+          { type: "draw", amount: 3 },
+        ],
+      },
+    ], 
   },
 ];

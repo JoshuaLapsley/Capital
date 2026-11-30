@@ -66,3 +66,8 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 .building .row { justify-content: space-between; }
 .building button { font-size: 13px; padding: 6px 10px; text-align: left; }
 .building.used-up { opacity: .55; }
+
+/* "How many?" questions, e.g. the Bakery */
+.choice.exchange { align-items: center; }
+.choice .amount { min-width: 2.5em; text-align: center; font-size: 20px; font-weight: 700; }
+.choice .row button.quiet { padding: 4px 12px; }

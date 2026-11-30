@@ -20,6 +20,7 @@ function viewFor(game, viewerId) {
       playerId: game.pendingChoice.playerId,
       kind: game.pendingChoice.kind,
       prompt: game.pendingChoice.prompt,
+      details: game.pendingChoice.details,
     },
     trash: game.trash,
     log: game.log,

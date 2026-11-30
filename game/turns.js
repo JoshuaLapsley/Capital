@@ -133,11 +133,16 @@ function useBuilding(game, playerId, buildingId, actionId) {
   return null;
 }
 
-/** Can the player pay for every "pay" step in these effects? (Checked first, so nothing happens if they can't.) */
+/**
+ * Can the player pay for these effects? (Checked first, so nothing happens if they can't.)
+ *   "pay" steps cost their amount.
+ *   "exchange" steps (like the Bakery) need at least 1 of what you give, or there's nothing to spend.
+ */
 function canAfford(player, effects) {
   const cost = {};
   for (const effect of effects) {
     if (effect.type === "pay") cost[effect.resource] = (cost[effect.resource] || 0) + effect.amount;
+    if (effect.type === "exchange") cost[effect.give] = (cost[effect.give] || 0) + 1;
   }
   return Object.entries(cost).every(([resource, amount]) => player[resource] >= amount);
 }

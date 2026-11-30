@@ -58,6 +58,11 @@
 //                                                    one set of steps if the card was gained in the draft,
 //                                                    the other set if it was gained any other time
 //
+// Exchanging
+//   { type: "exchange", give: "coins", get: "food", rate: 2 }
+//                                                    the player chooses how many coins to spend;
+//                                                    for each one they get 2 food (e.g. the Bakery)
+//
 // Special
 //   { type: "playThis" }                             play this card straight away (used in "When gained")
 //   { type: "setAside", until: "endOfYear", whileSetAside: "..." }

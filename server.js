@@ -114,6 +114,7 @@ function resetGame() {
 //   { type: "pass" }                    pass for the rest of the year
 //   { type: "choose", handIndex }       answer a card's question, e.g. which card to trash
 //   { type: "choose", skip: true }      answer by choosing nothing, e.g. don't trash a card
+//   { type: "choose", amount }          answer with a number, e.g. how many coins to spend at the Bakery
 //   { type: "reset" }                   start a new game with the same players
 //
 // Server -> browser:
@@ -162,7 +163,7 @@ function handle(socket, msg) {
     case "pass":
       return pass(game, playerId);
     case "choose":
-      return answerChoice(game, playerId, { handIndex: msg.handIndex, skip: msg.skip === true });
+      return answerChoice(game, playerId, { handIndex: msg.handIndex, skip: msg.skip === true, amount: msg.amount });
     case "reset":
       resetGame();
       return null;

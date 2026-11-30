@@ -19,6 +19,7 @@ const { finishTurn } = require("./turns");
  * A player answers the pending choice. `answer` depends on the kind of choice:
  *   trashFromHand:  { handIndex }   the position in their hand of the card to trash
  *                   { skip: true }  don't trash anything (so the "if you did" steps don't happen)
+ *   exchange:       { amount }      how many to spend, e.g. 3 coins at the Bakery
  * Returns an error message, or null if it worked.
  */
 function answerChoice(game, playerId, answer) {
@@ -42,6 +43,18 @@ function answerChoice(game, playerId, answer) {
       game.trash.push(cardId);
       log(game, `${player.name} trashed ${getCard(cardId).name}.`);
       stepsNext = [...choice.ifChosen, ...choice.after]; // they did trash one, so the "if you did" steps happen
+      break;
+    }
+    case "exchange": {
+      // e.g. the Bakery: spend `amount` coins, get `amount * 2` food.
+      const { give, get, rate, min } = choice.details;
+      const amount = answer.amount;
+      if (!Number.isInteger(amount) || amount < min) return `Choose at least ${min}.`;
+      if (amount > player[give]) return `You only have ${player[give]} ${give}.`;
+      player[give] -= amount;
+      player[get] += amount * rate;
+      log(game, `${player.name} spent ${amount} ${give} for ${amount * rate} ${get}.`);
+      stepsNext = choice.after;
       break;
     }
     default:

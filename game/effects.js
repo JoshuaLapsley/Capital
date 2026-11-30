@@ -93,6 +93,24 @@ function runEffect(game, player, effect, info) {
       return WAITING;
     }
 
+    // ---- Exchanging ----
+    case "exchange": {
+      // The player chooses how many of `give` to spend; for each one they get `rate` of `get`.
+      // e.g. the Bakery: { give: "coins", get: "food", rate: 2 } -> spend 3 coins, get 6 food.
+      const most = player[effect.give];
+      if (most < 1) {
+        log(game, `${player.name} has no ${effect.give} to spend.`);
+        return DONE;
+      }
+      askChoice(game, player, {
+        kind: "exchange",
+        prompt: `How many ${effect.give} do you want to spend? Each one gives ${effect.rate} ${effect.get}.`,
+        details: { give: effect.give, get: effect.get, rate: effect.rate, min: 1, max: most },
+        info,
+      });
+      return WAITING;
+    }
+
     // ---- Not built yet ----
     // (These cases share one block on purpose: each of them just writes a note in the log.)
     case "strength": // TODO: needs battles
@@ -104,6 +122,18 @@ function runEffect(game, player, effect, info) {
     case "setAside": // TODO
       log(game, `(Not built yet: "${effect.type}" effect was skipped.)`);
       return DONE;
+    case "bakeryAction":
+      if (player.coins === 0) {
+        log(game, `${player.name} has no coins to spend at the Bakery.`);
+        return DONE;
+      }
+
+      askChoice(game, player, {
+        kind: "howManyCoinsToSpend",
+        prompt: "How many coins do you want to spend?",
+        ifChosen: effect.then || [],
+        info,
+      });
 
     default:
       throw new Error(`Unknown effect type "${effect.type}". Add it to cards.js's list and to effects.js.`);
@@ -118,12 +148,13 @@ function runEffect(game, player, effect, info) {
  *   kind       what kind of question, e.g. "trashFromHand"
  *   prompt     the sentence shown on their screen
  *   ifChosen   steps that happen only if they chose something (e.g. Scraps' "+2 Coins if you did")
+ *   details    anything the screen needs to ask the question, e.g. for "exchange": { give, get, rate, min, max }
  *   after      steps that were still to come after this one; they always carry on
  *   info       the card's details, so the remaining steps can carry on as if nothing paused
  * }
  */
-function askChoice(game, player, { kind, prompt, ifChosen, info }) {
-  game.pendingChoice = { playerId: player.id, kind, prompt, ifChosen, after: [], info };
+function askChoice(game, player, { kind, prompt, ifChosen = [], details = {}, info }) {
+  game.pendingChoice = { playerId: player.id, kind, prompt, ifChosen, details, after: [], info };
 }
 
 /**
