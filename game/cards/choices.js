@@ -10,13 +10,13 @@
 //   3. carries on with the card's remaining steps (e.g. +2 Coins)
 //   4. finishes the turn, unless another choice comes up along the way
 
-const { log } = require("./state");
+const { log } = require("../core/state");
 const { getCard } = require("./decks");
 const { runEffects, spend, WAITING } = require("./effects");
-const { finishTurn } = require("./turns");
-const { afterPurchase } = require("./market");
-const { priceOf } = require("./prices");
-const { askNextPlayer } = require("./eachPlayer");
+const { finishTurn } = require("../flow/turns");
+const { afterPurchase } = require("../buildings/market");
+const { priceOf } = require("../buildings/prices");
+const { askNextPlayer } = require("../flow/eachPlayer");
 
 /**
  * A player answers the pending choice. `answer` depends on the kind of choice:

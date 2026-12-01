@@ -12,15 +12,15 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { WebSocketServer } = require("ws");
 
-const cards = require("./cards");
-const buildings = require("./game/buildings");
-const { createGame, addPlayer } = require("./game/state");
-const { startGame, playCard, useBuilding, pass } = require("./game/turns");
-const { draftPick } = require("./game/draft");
-const { answerChoice } = require("./game/choices");
-const { viewFor } = require("./game/view");
-const { createHistory, remember, takeBack } = require("./game/history");
-const { log } = require("./game/state");
+const cards = require("./game/data/cards");
+const buildings = require("./game/buildings/buildings");
+const { createGame, addPlayer } = require("./game/core/state");
+const { startGame, playCard, useBuilding, pass } = require("./game/flow/turns");
+const { draftPick } = require("./game/flow/draft");
+const { answerChoice } = require("./game/cards/choices");
+const { viewFor } = require("./game/core/view");
+const { createHistory, remember, takeBack } = require("./game/core/history");
+const { log } = require("./game/core/state");
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -94,7 +94,7 @@ const server = http.createServer((req, res) => {
 // ---------------------------------------------------------------------------------------------
 
 let game = createGame();
-const history = createHistory(); // earlier copies of the game, for Undo (see game/history.js)
+const history = createHistory(); // earlier copies of the game, for Undo (see game/core/history.js)
 
 /** Start over: a new game in the lobby, with the same players. Undo can't go back past this. */
 function resetGame() {

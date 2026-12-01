@@ -1,4 +1,4 @@
-// The shapes of the data the server sends. These match game/view.js and cards.js.
+// The shapes of the data the server sends. These match game/core/view.js and game/data/cards.js.
 
 export interface Card {
   id: string;
@@ -12,7 +12,7 @@ export interface Card {
   image: string; // e.g. "Cards/0-4/Buggy.png"
 }
 
-/** A year card (from yearCards.json). One is face up each year, and its special condition changes the rules. */
+/** A year card (from game/data/yearCards.json). One is face up each year, and its special condition changes the rules. */
 export interface YearCard {
   number: number;
   type: string; // "Duel", "Melee" or "Accord"
@@ -20,7 +20,7 @@ export interface YearCard {
   image: string; // e.g. "Cards/YearCards/year-card-7.png"
 }
 
-/** A building and the actions you can take there (from game/buildings.js). */
+/** A building and the actions you can take there (from game/buildings/buildings.js). */
 export interface Building {
   id: string;
   name: string;

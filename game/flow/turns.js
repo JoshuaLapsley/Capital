@@ -3,16 +3,16 @@
 // Every action function returns an error message if the action isn't allowed, or null if it worked.
 // The server will call these when a player clicks something.
 
-const settings = require("./settings");
-const { log } = require("./state");
-const { getCard, buildDeck, buildSupply, shuffle } = require("./decks");
-const { runEffects, cardsYouCanBuy, WAITING } = require("./effects");
+const settings = require("../core/settings");
+const { log } = require("../core/state");
+const { getCard, buildDeck, buildSupply, shuffle } = require("../cards/decks");
+const { runEffects, cardsYouCanBuy, WAITING } = require("../cards/effects");
 const { endYear } = require("./years");
 const { startDraft, dealRandomCards } = require("./draft");
-const buildings = require("./buildings");
-const { buildYearCardDeck } = require("./yearCards");
-const { runYearHook } = require("./yearConditions");
-const { actionStepsThisYear } = require("./prices");
+const buildings = require("../buildings/buildings");
+const { buildYearCardDeck } = require("../yearCards/yearCards");
+const { runYearHook } = require("../yearCards/conditions");
+const { actionStepsThisYear } = require("../buildings/prices");
 
 // ---------- Starting the game ----------
 

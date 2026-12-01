@@ -1,15 +1,15 @@
 // The year cards (from yearCards.json): one is flipped face up at the start of every year.
 //
 // The flipped card stays face up for the whole year. Its special condition changes the rules
-// for that year (see yearConditions.js for what each card does).
+// for that year (see conditions.js for what each card does).
 //
 // The year card deck is kept in game.yearCardDeck (card numbers, shuffled),
 // and the card face up this year is game.yearCard (a card number, or null before the first year).
 // If the game is played without year cards, game.yearCardDeck is null and game.yearCard stays null.
 
-const yearCards = require("../yearCards.json");
-const { log } = require("./state");
-const { shuffle } = require("./decks");
+const yearCards = require("../data/yearCards.json");
+const { log } = require("../core/state");
+const { shuffle } = require("../cards/decks");
 
 /** Look up a year card by its number, e.g. getYearCard(7). */
 function getYearCard(number) {

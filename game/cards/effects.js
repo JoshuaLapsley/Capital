@@ -10,9 +10,9 @@
 //   WAITING  a player has to choose something first (see "pendingChoice" below), so pause here
 
 const { drawCards, getCard } = require("./decks");
-const { log } = require("./state");
-const { priceOf } = require("./prices");
-const { runYearHook } = require("./yearConditions");
+const { log } = require("../core/state");
+const { priceOf } = require("../buildings/prices");
+const { runYearHook } = require("../yearCards/conditions");
 
 const DONE = "done";
 const FAILED = "failed";

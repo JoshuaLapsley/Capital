@@ -1,6 +1,6 @@
 // Building decks from cards.js, shuffling, and drawing.
 
-const cards = require("../cards");
+const cards = require("../data/cards");
 
 /** Look up a card by its id, e.g. getCard("mine"). */
 function getCard(id) {

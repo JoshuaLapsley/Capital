@@ -13,7 +13,7 @@
 //   steps         what each player does, written like a card's effects, e.g. [{ type: "trashFromHand" }]
 // }
 
-const { runEffects, WAITING } = require("./effects");
+const { runEffects, WAITING } = require("../cards/effects");
 
 /** Every player, starting with this year's first player, does `steps`, one player at a time. */
 function eachPlayerInTurn(game, steps) {

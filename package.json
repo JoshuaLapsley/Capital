@@ -5,7 +5,7 @@
     "start": "node server.js",
     "dev": "vite",
     "build": "vite build",
-    "test": "node --test game/game.test.js",
+    "test": "node --test",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

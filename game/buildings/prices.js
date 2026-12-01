@@ -6,9 +6,9 @@
 //   year card 18: "City Center actions cost 2 less."
 // So anything that needs a cost asks here, instead of reading it directly.
 
-const { getCard } = require("./decks");
+const { getCard } = require("../cards/decks");
 const buildings = require("./buildings");
-const { runYearHook } = require("./yearConditions");
+const { runYearHook } = require("../yearCards/conditions");
 
 // ---------- Cards for sale ----------
 

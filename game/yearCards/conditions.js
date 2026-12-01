@@ -42,8 +42,8 @@
 // Some conditions need parts of the game that aren't built yet (the board, units, battles, movement).
 // Those are marked "Needs: ..." so it's clear what has to exist first.
 
-const { log } = require("./state");
-const { drawCards } = require("./decks");
+const { log } = require("../core/state");
+const { drawCards } = require("../cards/decks");
 const { getYearCard, currentYearCard } = require("./yearCards");
 
 const yearConditions = {
@@ -257,7 +257,7 @@ function runYearHook(game, hookName, ...rest) {
 function checkEveryYearCardHasAnEntry() {
   for (let number = 1; number <= 25; number++) {
     getYearCard(number); // throws if the card is missing from yearCards.json
-    if (!yearConditions[number]) throw new Error(`Year card ${number} has no entry in yearConditions.js`);
+    if (!yearConditions[number]) throw new Error(`Year card ${number} has no entry in yearCards/conditions.js`);
   }
 }
 checkEveryYearCardHasAnEntry();

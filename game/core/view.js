@@ -5,8 +5,8 @@
 //   - nobody sees the order of any deck, only how many cards are in it
 // Everything else (coins, food, power, discard piles, cards in play, the draft) is public.
 
-const { allPrices, allActionCosts } = require("./prices");
-const { currentYearCard } = require("./yearCards");
+const { allPrices, allActionCosts } = require("../buildings/prices");
+const { currentYearCard } = require("../yearCards/yearCards");
 
 /** The game as `viewerId` is allowed to see it. Pass null for someone who isn't playing. */
 function viewFor(game, viewerId) {

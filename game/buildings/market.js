@@ -8,8 +8,8 @@
 // The Market is kept in game.supplies.market, the same way as the Stables: card id -> how many are out.
 // (So two Pickaxes in the Market look like { pickaxe: 2 }.)
 
-const { log } = require("./state");
-const { shuffle } = require("./decks");
+const { log } = require("../core/state");
+const { shuffle } = require("../cards/decks");
 
 const MARKET_SIZE = 5; // cards out at once
 const MARKET_DECK = "year 0-4"; // where the Market's cards come from (for now)

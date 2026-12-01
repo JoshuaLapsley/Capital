@@ -11,10 +11,10 @@
 // Drafting a card counts as gaining it, so its "When gained" effect happens (e.g. Potato: +12 Food).
 // When the draft is over, each player's drafted cards are shuffled into their deck and year 0 begins.
 
-const settings = require("./settings");
-const { log } = require("./state");
-const { getCard, shuffle } = require("./decks");
-const { runEffects } = require("./effects");
+const settings = require("../core/settings");
+const { log } = require("../core/state");
+const { getCard, shuffle } = require("../cards/decks");
+const { runEffects } = require("../cards/effects");
 const { beginYear } = require("./years");
 
 // Who picks, in order, in each round. Players are numbered from 0, so "0" is player 1 and "3" is player 4.

@@ -1,13 +1,13 @@
 // Years: what happens at the start and end of each year.
 // (In their own file because both the draft and the turns need them.)
 
-const settings = require("./settings");
-const { log } = require("./state");
-const { drawCards, getCard } = require("./decks");
-const buildings = require("./buildings");
-const { updateMarketForNewYear } = require("./market");
-const { flipYearCard } = require("./yearCards");
-const { runYearHook } = require("./yearConditions");
+const settings = require("../core/settings");
+const { log } = require("../core/state");
+const { drawCards, getCard } = require("../cards/decks");
+const buildings = require("../buildings/buildings");
+const { updateMarketForNewYear } = require("../buildings/market");
+const { flipYearCard } = require("../yearCards/yearCards");
+const { runYearHook } = require("../yearCards/conditions");
 const { eachPlayerInTurn } = require("./eachPlayer");
 
 /**

@@ -19,9 +19,16 @@ I have already made a board game, and I want to create a way to play with some f
 ## Project structure
 
 <!-- Where things live, e.g. card data, client, server, game logic. -->
-- `Cards/`: card images.
-- `cards.js`, `yearCards.json`: card data.
-- `game/`: game rules (turns, draft, market, buildings, etc.), with tests in `game/game.test.js`.
+- `Cards/`: card images (not in git; copied to the server separately).
+- `game/`: the game rules, grouped by part of the game:
+  - `core/`: the game object (`state.js`), the numbers (`settings.js`), undo (`history.js`), what each player sees (`view.js`).
+  - `flow/`: how the game moves forward: the draft, years, turns, and "each player in turn" (`eachPlayer.js`).
+  - `cards/`: decks and drawing, card effects (`effects.js`), and answering choices (`choices.js`).
+  - `buildings/`: the buildings and their actions, the Market, and what things cost (`prices.js`).
+  - `yearCards/`: flipping year cards (`yearCards.js`) and each card's special condition (`conditions.js`).
+  - `data/`: the card data: `cards.js` and `yearCards.json`.
+  - `tests/`: the tests, one file per part of the game; shared setup in `helpers.js`.
+  - Later: `board/` for tiles, units and movement; `battles/` for strength and conflicts. Create a folder when its first file is needed.
 - `client/`: the React frontend (screens, table, cards, choices, common components).
 - `server.js`: the game server; holds the game and talks to browsers over WebSocket.
 
@@ -32,7 +39,7 @@ I have already made a board game, and I want to create a way to play with some f
 - `npm run build`: build the React frontend in `client/` into `dist/`.
 - `npm start`: start the game server on http://localhost:3000. It serves the built page from `dist/`, so run `npm run build` first.
 - `npm run dev`: for frontend work. Start `npm start` in one terminal, then run this in another. It serves the page on http://localhost:5173 with live reload and forwards game traffic to the server on :3000.
-- `npm test`: run the game-rules tests (`game/game.test.js`).
+- `npm test`: run the game-rules tests (every `*.test.js` file in `game/tests/`).
 - `npm run typecheck`: check the TypeScript in `client/` for type errors without building.
 - To use a different port, set `PORT` (PowerShell: `$env:PORT=4000; npm start`).
 
