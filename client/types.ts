@@ -112,6 +112,7 @@ export interface ExchangeDetails {
 /** For "buyCard" questions, e.g. the Stables: which stock you're buying from. */
 export interface BuyCardDetails {
   from: string; // e.g. "stables"
+  free?: boolean; // true: take a card without paying (e.g. a battle reward)
 }
 
 // Messages the browser sends to the server.

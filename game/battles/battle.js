@@ -6,10 +6,11 @@
 //   2. Once everyone is done, players are placed by strength, according to the year card's kind of
 //      battle: a Duel, a Melee (free for all), or an Accord (no conflict). See placements.js.
 //      Without year cards, every battle is a free for all.
-//   3. Then the year ends (see years.js), and everyone's strength goes back to 0.
+//   3. Each placed player gets their reward (see rewards.js).
+//   4. Then the year ends (see years.js), and everyone's strength goes back to 0.
 //
-// The result is kept in game.lastConflict = { year, type, placements }, for the screen (and later, rewards).
-// Rewards for each place aren't built yet.
+// The result is kept in game.lastConflict = { year, type, placements }, for the screen,
+// and each placed player gets the year card's reward for their place (see rewards.js).
 //
 // Every action function returns an error message if the action isn't allowed, or null if it worked.
 
@@ -17,8 +18,8 @@ const { log, waitingForChoice } = require("../core/state");
 const { getCard } = require("../cards/decks");
 const { runEffects } = require("../cards/effects");
 const { currentYearCard } = require("../yearCards/yearCards");
-const { endYear } = require("../flow/years");
 const { placeFreeForAll, placeDuels } = require("./placements");
+const { giveRewards } = require("./rewards");
 
 /** Everyone has passed: the battle begins with this year's first player. */
 function startBattle(game) {
@@ -69,7 +70,7 @@ function doneBattling(game, playerId) {
     return null;
   }
   settleBattle(game);
-  endYear(game);
+  giveRewards(game); // then the year ends (once any reward that asks a question has been answered)
   return null;
 }
 

@@ -29,6 +29,7 @@ const WAITING = "waiting";
  *                        "endTurn"        the turn moves on (playing a card, using a building)
  *                        "askNextPlayer"  the next player does the same steps (see eachPlayer.js)
  *                        "keepBattling"   nothing: in the battle, the same player can play another card
+ *                        "nextReward"     the next player's battle reward (see battles/rewards.js)
  *
  * If a step has to wait for a choice, the steps after it are saved in game.pendingChoice.after,
  * so they can carry on once the player has chosen (see choices.js).
@@ -164,17 +165,37 @@ function runEffect(game, player, effect, info) {
     // ---- Buying ----
     case "buyCard": {
       // The player chooses a card to buy from a stock (e.g. the Stables). See choices.js for the buying.
-      if (cardsYouCanBuy(game, player, effect.from).length === 0) {
+      // With free: true they take it without paying (e.g. a battle reward: "Take a card from the Market for free").
+      const free = effect.free === true;
+      if (free && cardsInStock(game, effect.from).length === 0) {
+        log(game, `There's nothing left at the ${effect.from} for ${player.name} to take.`);
+        return DONE;
+      }
+      if (!free && cardsYouCanBuy(game, player, effect.from).length === 0) {
         log(game, `${player.name} can't afford anything at the ${effect.from}.`);
         return DONE;
       }
       askChoice(game, player, {
         kind: "buyCard",
-        prompt: `Choose a card to buy from the ${effect.from}. It goes into your discard pile.`,
-        details: { from: effect.from },
+        prompt: free
+          ? `Choose a card to take from the ${effect.from} for free. It goes into your discard pile.`
+          : `Choose a card to buy from the ${effect.from}. It goes into your discard pile.`,
+        details: { from: effect.from, free },
         info,
       });
       return WAITING;
+    }
+
+    case "freeStallion": {
+      // Take a Stallion from the Stables into your discard pile, for free (e.g. year card 17's reward for 2nd).
+      if (!(game.supplies.stables?.stallion > 0)) {
+        log(game, `There are no Stallions left in the Stables for ${player.name} to take.`);
+        return DONE;
+      }
+      game.supplies.stables.stallion--;
+      player.discard.push("stallion");
+      log(game, `${player.name} took a Stallion from the Stables for free.`);
+      return DONE;
     }
 
     case "gainFromTrash": {
@@ -290,8 +311,13 @@ function whyStepsCantHappen(player, steps) {
 
 /** The cards in a stock (e.g. "stables") that are still in stock and that the player can afford. */
 function cardsYouCanBuy(game, player, from) {
+  return cardsInStock(game, from).filter((cardId) => priceOf(game, from, cardId) <= player.coins);
+}
+
+/** The cards in a stock (e.g. "market") that are still in stock. */
+function cardsInStock(game, from) {
   const supply = game.supplies[from] || {};
-  return Object.keys(supply).filter((cardId) => supply[cardId] > 0 && priceOf(game, from, cardId) <= player.coins);
+  return Object.keys(supply).filter((cardId) => supply[cardId] > 0);
 }
 
 /** Count things for "forEach" effects. */

@@ -17,6 +17,7 @@ const { finishTurn } = require("../flow/turns");
 const { afterPurchase } = require("../buildings/market");
 const { priceOf } = require("../buildings/prices");
 const { askNextPlayer } = require("../flow/eachPlayer");
+const { nextReward } = require("../battles/rewards");
 
 /**
  * A player answers the pending choice. `answer` depends on the kind of choice:
@@ -80,8 +81,10 @@ function answerChoice(game, playerId, answer) {
     }
     case "buyCard": {
       // e.g. the Stables or the Market: pay the card's cost, and it goes into your discard pile.
+      // (details.free: a reward that gives the card for free, so there's nothing to pay.)
+      const free = choice.details.free === true;
       if (answer.skip) {
-        log(game, `${player.name} chose not to buy anything.`);
+        log(game, free ? `${player.name} chose not to take a card.` : `${player.name} chose not to buy anything.`);
         stepsNext = choice.after;
         break;
       }
@@ -90,13 +93,17 @@ function answerChoice(game, playerId, answer) {
       if (!supply || !(cardId in supply)) return "That card isn't for sale here.";
       if (supply[cardId] <= 0) return "There are none of those left.";
       const card = getCard(cardId);
-      const price = priceOf(game, choice.details.from, cardId); // the year card can change it
+      const price = free ? 0 : priceOf(game, choice.details.from, cardId); // the year card can change it
       if (player.coins < price) return `${card.name} costs ${price} coins.`;
 
       supply[cardId]--; // one fewer left in the stock
       player.discard.push(cardId); // bought cards go into your discard pile
-      log(game, `${player.name} bought ${card.name} for ${price} coins.`);
-      spend(game, player, "coins", price); // after the log line, so a year card's bonus is written after it
+      if (free) {
+        log(game, `${player.name} took ${card.name} from the ${choice.details.from} for free.`);
+      } else {
+        log(game, `${player.name} bought ${card.name} for ${price} coins.`);
+        spend(game, player, "coins", price); // after the log line, so a year card's bonus is written after it
+      }
       afterPurchase(game, choice.details.from); // the Market deals a replacement
 
       // Buying counts as gaining the card, so its "When gained" effect happens next, then anything left over.
@@ -143,6 +150,7 @@ function answerChoice(game, playerId, answer) {
   // 4: everything is done.
   if (choice.info.whenFinished === "endTurn") finishTurn(game);
   if (choice.info.whenFinished === "askNextPlayer") askNextPlayer(game); // e.g. year card 7 (see eachPlayer.js)
+  if (choice.info.whenFinished === "nextReward") nextReward(game); // a battle reward (see battles/rewards.js)
   return null;
 }
 

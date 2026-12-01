@@ -24,6 +24,7 @@ function createGame() {
     buildingActionsThisYear: {}, // how many actions each building started the year with (a year card can change it)
     buildingActionsLeft: {}, // e.g. { city_center: 2, bank: 1, ... }; refilled at the start of each year
     eachPlayer: null, // while every player is doing something in turn at the start of a year (see eachPlayer.js)
+    rewardsLeft: null, // while battle rewards are being given, the special ones still to give (see battles/rewards.js)
     lastConflict: null, // how the most recent battle ended: { year, type, placements } (see battles/battle.js)
     pendingChoice: null, // when a card asks a player to choose something; nothing else happens until they do
     supplies: {}, // face-up stocks to buy from, e.g. { stables: { colt: 5, mare: 3, ... } }
