@@ -2,7 +2,7 @@
 // and gives the page the latest game state.
 
 import { useEffect, useRef, useState } from "react";
-import type { Action, BoardLayout, Building, Card, GameView } from "./types";
+import type { Action, Building, Card, GameView } from "./types";
 
 // Your seat is remembered per browser tab (sessionStorage), so a refresh keeps your seat,
 // and you can open 4 tabs to test as 4 different players.
@@ -25,7 +25,6 @@ export function useGame() {
   const [canUndo, setCanUndo] = useState(false);
   const [cards, setCards] = useState<Record<string, Card>>({});
   const [buildings, setBuildings] = useState<Building[]>([]);
-  const [board, setBoard] = useState<BoardLayout | null>(null);
   const [myId, setMyId] = useState<string | null>(sessionStorage.getItem(SEAT_KEY));
   const [error, setError] = useState<string | null>(null);
   const [online, setOnline] = useState(false);
@@ -39,9 +38,6 @@ export function useGame() {
     fetch("/api/buildings")
       .then((r) => r.json())
       .then(setBuildings);
-    fetch("/api/board")
-      .then((r) => r.json())
-      .then(setBoard);
   }, []);
 
   // Connect, and reconnect after a second if the connection drops.
@@ -93,5 +89,5 @@ export function useGame() {
   }
 
   const me = game?.players.find((p) => p.id === myId) ?? null;
-  return { game, cards, buildings, board, me, connected, canUndo, error, online, send };
+  return { game, cards, buildings, me, connected, canUndo, error, online, send };
 }

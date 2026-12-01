@@ -1,9 +1,11 @@
-// Waiting for 4 players. Shows the 4 seats, and the Start buttons once they're all filled:
+// Waiting for 4 players. Shows the 4 seats, which board to play on, and the Start buttons once the seats are filled:
 //   "Start game"                                  -> the opening draft first
 //   "Start game with random starting cards."      -> skip the draft; everyone gets 4 random Year 0-4 cards
 
+import { useState } from "react";
 import type { GameView, PlayerView, Send } from "../types";
 import { OnlineDot } from "../common/OnlineDot";
+import { BoardPicker } from "./BoardPicker";
 
 interface LobbyScreenProps {
   game: GameView;
@@ -15,6 +17,7 @@ interface LobbyScreenProps {
 export function LobbyScreen({ game, me, connected, send }: LobbyScreenProps) {
   const seats = [0, 1, 2, 3].map((i) => game.players[i]); // undefined = empty seat
   const full = game.players.length === 4;
+  const [boardId, setBoardId] = useState("classic"); // which board to play on
 
   return (
     <section className="panel lobby">
@@ -34,11 +37,13 @@ export function LobbyScreen({ game, me, connected, send }: LobbyScreenProps) {
         ))}
       </ol>
 
+      <BoardPicker boardId={boardId} onChange={setBoardId} />
+
       <div className="row">
-        <button onClick={() => send({ type: "start" })} disabled={!full}>
+        <button onClick={() => send({ type: "start", boardId })} disabled={!full}>
           Start game
         </button>
-        <button onClick={() => send({ type: "startRandom" })} disabled={!full}>
+        <button onClick={() => send({ type: "startRandom", boardId })} disabled={!full}>
           Start game with random starting cards.
         </button>
         <button className="quiet" onClick={() => send({ type: "leave" })}>

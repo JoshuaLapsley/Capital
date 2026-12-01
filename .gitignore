@@ -5,3 +5,6 @@ dist/
 # (The leading / means "only the folder at the top of the project", so client/cards/ isn't ignored.)
 /Cards/
 /0-4/
+
+# Boards made in the board editor live on the server, not in git.
+/saved-boards/

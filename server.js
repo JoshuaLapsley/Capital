@@ -15,6 +15,7 @@ const { WebSocketServer } = require("ws");
 const cards = require("./game/data/cards");
 const buildings = require("./game/buildings/buildings");
 const { boardForScreen } = require("./game/board/board");
+const savedBoards = require("./game/board/savedBoards");
 const { createGame, addPlayer } = require("./game/core/state");
 const { startGame, playCard, useBuilding, pass } = require("./game/flow/turns");
 const { draftPick } = require("./game/flow/draft");
@@ -32,6 +33,7 @@ const PORT = Number(process.env.PORT) || 3000;
 
 const DIST = path.join(__dirname, "dist"); // the built frontend (npm run build)
 const CARD_IMAGES = path.join(__dirname, "Cards");
+const SAVED_BOARDS = path.join(__dirname, "saved-boards"); // boards made in the board editor (not in git)
 
 const CONTENT_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -82,10 +84,8 @@ const server = http.createServer((req, res) => {
     // Every building and its actions, so the page can show the building buttons.
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(buildings));
-  } else if (urlPath === "/api/board") {
-    // The board's tiles, buildings and villages, so the page can draw it.
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify(boardForScreen()));
+  } else if (urlPath === "/api/boards" || urlPath.startsWith("/api/boards/")) {
+    handleBoards(req, res, urlPath.slice("/api/boards/".length));
   } else if (urlPath.startsWith("/Cards/")) {
     sendFile(res, CARD_IMAGES, urlPath.slice("/Cards/".length));
   } else if (urlPath === "/") {
@@ -94,6 +94,62 @@ const server = http.createServer((req, res) => {
     sendFile(res, DIST, urlPath.slice(1));
   }
 });
+
+/**
+ * The board editor's requests:
+ *   GET    /api/boards        every board: [{ id, name, width, height }]
+ *   GET    /api/boards/<id>   one board, ready to draw: { id, name, map, legend }
+ *   POST   /api/boards        save a board: { id?, name, map } (with the id of a saved board, it's replaced)
+ *                             -> { id, name }, or 400 { problems: [...] } if it isn't valid
+ *   DELETE /api/boards/<id>   delete a saved board
+ */
+function handleBoards(req, res, id) {
+  const reply = (status, body) => {
+    res.writeHead(status, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(body));
+  };
+
+  if (req.method === "GET" && !id) return reply(200, savedBoards.listBoards(SAVED_BOARDS));
+  if (req.method === "GET") {
+    const board = savedBoards.loadBoard(SAVED_BOARDS, id);
+    return board ? reply(200, { id: board.id, ...boardForScreen(board.name, board.map) }) : reply(404, { problems: ["There's no board like that."] });
+  }
+  if (req.method === "DELETE" && id) {
+    const error = savedBoards.deleteBoard(SAVED_BOARDS, id);
+    return error ? reply(400, { problems: [error] }) : reply(200, {});
+  }
+  if (req.method === "POST" && !id) {
+    readJson(req, (body) => {
+      if (!body) return reply(400, { problems: ["That isn't a board."] });
+      const result = savedBoards.saveBoard(SAVED_BOARDS, { id: body.id, name: body.name, map: body.map });
+      if (result.problems) return reply(400, { problems: result.problems });
+      return reply(200, { id: result.board.id, name: result.board.name });
+    });
+    return;
+  }
+  reply(404, { problems: ["Not found."] });
+}
+
+/** Read a request's body as JSON (up to 200 KB; a 50 x 50 board is about 3 KB). Calls back with null if it isn't. */
+function readJson(req, callback) {
+  let text = "";
+  let tooBig = false;
+  req.on("data", (chunk) => {
+    text += chunk;
+    if (text.length > 200_000) {
+      tooBig = true;
+      req.destroy();
+    }
+  });
+  req.on("end", () => {
+    if (tooBig) return callback(null);
+    try {
+      callback(JSON.parse(text));
+    } catch {
+      callback(null);
+    }
+  });
+}
 
 // ---------------------------------------------------------------------------------------------
 // 2. The one game
@@ -138,8 +194,8 @@ function undo(playerId) {
 // Browser -> server:
 //   { type: "join", name, playerId? }   join the game (or rejoin with your id after a refresh)
 //   { type: "leave" }                   leave, while still in the lobby
-//   { type: "start" }                   start the game (needs 4 players)
-//   { type: "startRandom" }             start the game, skipping the draft: everyone gets 4 random Year 0-4 cards
+//   { type: "start", boardId }          start the game (needs 4 players), on that board (see /api/boards)
+//   { type: "startRandom", boardId }    the same, but skipping the draft: everyone gets 4 random Year 0-4 cards
 //   { type: "draftPick", index }        pick a card from the draft
 //   { type: "playCard", index }         play a card from your hand
 //   { type: "useBuilding", building, action }   take an action at a building, e.g. "city_center", "power"
@@ -191,9 +247,11 @@ function handle(socket, msg) {
       return null;
     // Game actions: each one can be undone.
     case "start":
-      return undoable(() => startGame(game));
-    case "startRandom":
-      return undoable(() => startGame(game, { randomCards: true }));
+    case "startRandom": {
+      const board = savedBoards.loadBoard(SAVED_BOARDS, msg.boardId || savedBoards.CLASSIC_ID);
+      if (!board) return "That board doesn't exist any more. Choose another.";
+      return undoable(() => startGame(game, { board, randomCards: msg.type === "startRandom" }));
+    }
     case "draftPick":
       return undoable(() => draftPick(game, playerId, msg.index));
     case "playCard":

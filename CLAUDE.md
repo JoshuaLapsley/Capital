@@ -27,11 +27,13 @@ I have already made a board game, and I want to create a way to play with some f
   - `buildings/`: the buildings and their actions, the Market, and what things cost (`prices.js`).
   - `yearCards/`: flipping year cards (`yearCards.js`) and each card's special condition (`conditions.js`).
   - `battles/`: the battle at the end of each year (`battle.js`) and who places where (`placements.js`, including tie breakers).
-  - `board/`: the board as tiles (`board.js`: `tileAt`, `neighbours`, where buildings and villages are). Units and movement go here next.
-  - `data/`: the game's data: `cards.js` (player cards), `yearCards.js` (year cards), `board.js` (the board as a text map).
+  - `board/`: boards as tiles (`board.js`: `buildBoard(map)`, `boardOf(game)`, `tileAt`, `neighbours`), checking a board (`validate.js`), and boards saved from the editor (`savedBoards.js`). Units and movement go here next.
+  - Each game's board is in `game.board = { name, map }`, chosen in the lobby (Classic if none).
+  - `data/`: the game's data: `cards.js` (player cards), `yearCards.js` (year cards), `board.js` (the Classic board as a text map, and the building letters).
   - `Boards/board6.png` (at the project root): the original board picture the map was read from.
   - `tests/`: the tests, one file per part of the game; shared setup in `helpers.js`.
-- `client/`: the React frontend (screens, table, cards, choices, common components).
+- `client/`: the React frontend (screens, table, cards, choices, common components, `board/` for drawing boards, `editor/` for the board editor).
+- `saved-boards/` (on the server only, not in git): boards made in the board editor, one JSON file each.
 - `server.js`: the game server; holds the game and talks to browsers over WebSocket.
 
 ## Commands

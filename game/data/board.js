@@ -1,11 +1,13 @@
-// The board: a 48 x 48 grid of tiles, drawn as text, one character per tile.
+// The Classic board: a 48 x 48 grid of tiles, drawn as text, one character per tile.
+// (More boards can be made in the board editor; they're saved on the server, see board/savedBoards.js.
+// They use the same characters.)
 //
 // It's the board from Boards/board6.png (a 30 x 30 grid of tiles) in the middle, plus a road out of
 // each side: where the picture has a black "Player Road" tile, the road carries on for 7 more tiles,
 // to that player's 2 x 2 village. (Player 1 is at the top, 2 at the bottom, 3 on the right, 4 on the left.)
 //
 // Tiles are counted from the top left: x goes across (0 to 47), y goes down (0 to 47).
-// To change the board, change the map below; game/board/board.js turns it into tiles.
+// To change the Classic board, change the map below; game/board/board.js turns it into tiles.
 //
 // What each character means:
 //   .        wild (grass)

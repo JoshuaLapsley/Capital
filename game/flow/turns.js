@@ -13,6 +13,7 @@ const { buildYearCardDeck } = require("../yearCards/yearCards");
 const { runYearHook } = require("../yearCards/conditions");
 const { actionStepsThisYear } = require("../buildings/prices");
 const { startBattle } = require("../battles/battle");
+const { CLASSIC } = require("../board/board");
 
 // ---------- Starting the game ----------
 
@@ -20,10 +21,13 @@ const { startBattle } = require("../battles/battle");
  * Start the game. Normally the opening draft comes first.
  * With { randomCards: true }, each player gets 4 random Year 0-4 cards instead, and year 0 starts straight away.
  * With { yearCards: false }, no year cards are flipped, so every year has the normal rules.
+ * With { board: { name, map } }, the game is played on that board (otherwise the Classic board).
  */
-function startGame(game, { randomCards = false, yearCards = true } = {}) {
+function startGame(game, { randomCards = false, yearCards = true, board = CLASSIC } = {}) {
   if (game.phase !== "lobby") return "The game has already started.";
   if (game.players.length !== settings.players) return `The game needs exactly ${settings.players} players.`;
+
+  game.board = { name: board.name, map: board.map };
 
   // Shuffle the shared year decks.
   for (const deckName of Object.keys(game.yearDecks)) {

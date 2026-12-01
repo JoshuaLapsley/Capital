@@ -24,9 +24,27 @@ export interface YearCard {
 export interface BoardTile {
   x: number;
   y: number;
-  terrain: "wild" | "water" | "road" | "building" | "village";
+  terrain: "wild" | "water" | "road" | "building" | "village" | "empty"; // "empty": not part of the board (only shown in the editor)
   building: string | null; // a building tile: the building's id, e.g. "city_center"
   village: number | null; // a village tile: whose village, by seat (1 to 4)
+}
+
+/**
+ * A board, as the server sends it: its map (one string per row, one character per tile; see
+ * game/data/board.js) and which building each letter stands for. client/board/layout.ts makes the tiles.
+ */
+export interface BoardMap {
+  name: string;
+  map: string[];
+  legend: Record<string, { id: string; name: string; color: string }>; // letter -> building
+}
+
+/** A saved board, in the list of boards to choose from (GET /api/boards). */
+export interface BoardSummary {
+  id: string;
+  name: string;
+  width: number;
+  height: number;
 }
 
 /** A building on the board, and the tiles it covers (its top-left tile, and its size in tiles). */
@@ -49,7 +67,7 @@ export interface BoardVillage {
   height: number;
 }
 
-/** The whole board, as the server sends it (it never changes during a game). */
+/** A board worked out into tiles (see client/board/layout.ts). */
 export interface BoardLayout {
   width: number;
   height: number;
@@ -110,6 +128,7 @@ export interface Investment {
 
 export interface GameView {
   phase: "lobby" | "draft" | "playing" | "battle" | "finished";
+  board: BoardMap | null; // the board this game is played on (null before the game starts)
   lastConflict: Conflict | null; // how the most recent battle ended
   year: number;
   turn: number;
@@ -157,8 +176,8 @@ export interface BuyCardDetails {
 export type Action =
   | { type: "join"; name: string; playerId?: string }
   | { type: "leave" }
-  | { type: "start" }
-  | { type: "startRandom" }
+  | { type: "start"; boardId: string }
+  | { type: "startRandom"; boardId: string }
   | { type: "draftPick"; index: number }
   | { type: "playCard"; index: number }
   | { type: "useBuilding"; building: string; action: string }

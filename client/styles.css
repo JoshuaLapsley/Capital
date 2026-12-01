@@ -8,7 +8,7 @@ h2 { margin: 0 0 10px; font-size: 16px; }
 button { font: inherit; padding: 8px 16px; border: 0; border-radius: 6px; background: #2b2116; color: #f4efe4; cursor: pointer; }
 button:disabled { opacity: .4; cursor: default; }
 button.quiet { background: #e2d8c3; color: #2b2116; }
-input { font: inherit; padding: 8px; border: 1px solid #c9b98f; border-radius: 6px; }
+input, select { font: inherit; padding: 8px; border: 1px solid #c9b98f; border-radius: 6px; background: #fffdf7; }
 .error { color: #a01616; font-weight: 600; }
 .muted { color: #7a6a52; }
 .small { font-size: 12px; }
@@ -148,3 +148,33 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 
 /* "View trash" on a building (the Midden): the panel opens under the button */
 .building .trash-viewer > button { font-size: 13px; padding: 6px 10px; width: 100%; }
+
+/* Board editor button in the title bar */
+header .header-button { margin-left: auto; }
+
+/* Empty places (not part of the board): only shown in the board editor, as a faint grid */
+.tile.terrain-empty { background: #fffdf7; box-shadow: inset 0 0 0 1px #ece3cf; }
+
+/* The board editor: controls on top, the tools on the left, the board on the right */
+.board-editor { display: flex; flex-direction: column; gap: 12px; }
+.board-editor h1 { margin: 0; }
+.board-editor input[type="number"] { width: 4.5em; }
+.board-file-bar .close-editor { margin-left: auto; }
+.editor-body { display: grid; grid-template-columns: 190px minmax(0, 1fr); gap: 16px; align-items: start; }
+.editor-board .board { max-width: min(100%, 78vh); margin: 0; user-select: none; }
+@media (max-width: 700px) { .editor-body { grid-template-columns: 1fr; } }
+.editor-messages { margin: 0; padding: 8px 12px 8px 28px; border-radius: 6px; }
+.editor-messages.ok { background: #e3efd9; color: #2f5a1e; }
+.editor-messages.error { background: #f6dcdc; color: #8a1414; }
+
+/* The editor's tools */
+.palette { display: flex; flex-direction: column; gap: 12px; }
+.palette-group { display: flex; flex-direction: column; gap: 4px; }
+.palette-tool { display: flex; align-items: center; gap: 8px; padding: 5px 8px; font-size: 13px; text-align: left; background: #efe6d2; color: #2b2116; }
+.palette-tool.current { background: #2b2116; color: #f4efe4; }
+.swatch { width: 16px; height: 16px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px rgba(0,0,0,.25); }
+.swatch.tool-char-wild { background: #4e8533; }
+.swatch.tool-char-water { background: #2a6a96; }
+.swatch.tool-char-road { background: #c4a060; }
+.swatch.tool-char-empty { background: #fffdf7; }
+.swatch.tool-village { background: #d8c8a0; }

@@ -18,6 +18,7 @@ function createGame() {
       "year 5-8": [],
       "year 9+": [],
     },
+    board: null, // the board this game is played on: { name, map } (chosen when the game starts; see board/board.js)
     yearCardDeck: [], // the year cards still to come (their numbers), shuffled; see yearCards/yearCards.js
     yearCard: null, // the year card face up this year (its number); its special condition applies all year
     draft: null, // during the draft: { round, pool (the cards out), picksLeft (who picks next, in order) }

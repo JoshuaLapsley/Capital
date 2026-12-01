@@ -23,7 +23,7 @@
 //   HandDock     - your hand
 
 import { useState } from "react";
-import type { BoardLayout, Building, GameView, PlayerView, Send } from "../types";
+import type { Building, GameView, PlayerView, Send } from "../types";
 import { isMyTurn } from "../gameHelpers";
 import { Tabs } from "../common/Tabs";
 import { StatusBar } from "../table/StatusBar";
@@ -46,13 +46,12 @@ interface TableScreenProps {
   game: GameView;
   me: PlayerView;
   buildings: Building[];
-  board: BoardLayout | null; // null until it has loaded
   connected: string[];
   canUndo: boolean; // is there anything to undo?
   send: Send;
 }
 
-export function TableScreen({ game, me, buildings, board, connected, canUndo, send }: TableScreenProps) {
+export function TableScreen({ game, me, buildings, connected, canUndo, send }: TableScreenProps) {
   const myTurn = isMyTurn(game, me);
   const [tab, setTab] = useState("buildings"); // which tab is open
 
@@ -73,7 +72,7 @@ export function TableScreen({ game, me, buildings, board, connected, canUndo, se
 
         <Tabs tabs={TABS} current={tab} onChange={setTab} />
         {tab === "buildings" && <BuildingList game={game} me={me} buildings={buildings} myTurn={myTurn} send={send} />}
-        {tab === "board" && <BoardTab board={board} players={game.players} />}
+        {tab === "board" && <BoardTab board={game.board} players={game.players} />}
 
         <GameLog lines={game.log} />
       </div>

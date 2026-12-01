@@ -7,6 +7,7 @@
 
 const { allPrices, allActionCosts } = require("../buildings/prices");
 const { currentYearCard } = require("../yearCards/yearCards");
+const { boardForScreen } = require("../board/board");
 
 /** The game as `viewerId` is allowed to see it. Pass null for someone who isn't playing. */
 function viewFor(game, viewerId) {
@@ -15,6 +16,7 @@ function viewFor(game, viewerId) {
     year: game.year,
     turn: game.turn,
     firstPlayer: game.firstPlayer,
+    board: game.board && boardForScreen(game.board.name, game.board.map), // the board this game is on (null before it starts)
     yearCard: game.yearCard, // the year card face up this year (its number), or null
     yearCardDetails: currentYearCard(game), // that card's details from data/yearCards.js (picture, special condition...), or null
     yearCardsLeft: game.yearCardDeck ? game.yearCardDeck.length : 0, // how many year cards are still face down
