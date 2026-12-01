@@ -27,9 +27,10 @@ I have already made a board game, and I want to create a way to play with some f
   - `buildings/`: the buildings and their actions, the Market, and what things cost (`prices.js`).
   - `yearCards/`: flipping year cards (`yearCards.js`) and each card's special condition (`conditions.js`).
   - `battles/`: the battle at the end of each year (`battle.js`) and who places where (`placements.js`, including tie breakers).
-  - `data/`: the card data: `cards.js` (player cards) and `yearCards.js` (year cards).
+  - `board/`: the board as tiles (`board.js`: `tileAt`, `neighbours`, where buildings and villages are). Units and movement go here next.
+  - `data/`: the game's data: `cards.js` (player cards), `yearCards.js` (year cards), `board.js` (the board as a text map).
+  - `Boards/board6.png` (at the project root): the original board picture the map was read from.
   - `tests/`: the tests, one file per part of the game; shared setup in `helpers.js`.
-  - Later: `board/` for tiles, units and movement. Create a folder when its first file is needed.
 - `client/`: the React frontend (screens, table, cards, choices, common components).
 - `server.js`: the game server; holds the game and talks to browsers over WebSocket.
 
