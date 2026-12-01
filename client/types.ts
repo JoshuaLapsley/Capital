@@ -20,6 +20,44 @@ export interface YearCard {
   image: string; // e.g. "Cards/YearCards/year-card-7.png"
 }
 
+/** One tile on the board (from game/board/board.js). x goes across from the left, y down from the top. */
+export interface BoardTile {
+  x: number;
+  y: number;
+  terrain: "wild" | "water" | "road" | "building" | "village";
+  building: string | null; // a building tile: the building's id, e.g. "city_center"
+  village: number | null; // a village tile: whose village, by seat (1 to 4)
+}
+
+/** A building on the board, and the tiles it covers (its top-left tile, and its size in tiles). */
+export interface BoardBuilding {
+  id: string;
+  name: string;
+  color: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** A player's village on the board, by seat (1 is the first player to join). */
+export interface BoardVillage {
+  seat: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** The whole board, as the server sends it (it never changes during a game). */
+export interface BoardLayout {
+  width: number;
+  height: number;
+  tiles: BoardTile[];
+  buildings: BoardBuilding[];
+  villages: BoardVillage[];
+}
+
 /** A building and the actions you can take there (from game/buildings/buildings.js). */
 export interface Building {
   id: string;

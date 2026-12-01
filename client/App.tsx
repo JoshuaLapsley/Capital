@@ -14,7 +14,7 @@ import { LobbyScreen } from "./screens/LobbyScreen";
 import { TableScreen } from "./screens/TableScreen";
 
 export function App() {
-  const { game, cards, buildings, me, connected, canUndo, error, online, send } = useGame();
+  const { game, cards, buildings, board, me, connected, canUndo, error, online, send } = useGame();
 
   if (!online || !game) return <ConnectingScreen />;
   const atTable = !!me && game.phase !== "lobby"; // the table uses the whole screen, so no title there
@@ -30,7 +30,15 @@ export function App() {
         ) : game.phase === "lobby" ? (
           <LobbyScreen game={game} me={me} connected={connected} send={send} />
         ) : (
-          <TableScreen game={game} me={me} buildings={buildings} connected={connected} canUndo={canUndo} send={send} />
+          <TableScreen
+            game={game}
+            me={me}
+            buildings={buildings}
+            board={board}
+            connected={connected}
+            canUndo={canUndo}
+            send={send}
+          />
         )}
       </main>
     </CardLibrary>

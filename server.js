@@ -14,6 +14,7 @@ const { WebSocketServer } = require("ws");
 
 const cards = require("./game/data/cards");
 const buildings = require("./game/buildings/buildings");
+const { boardForScreen } = require("./game/board/board");
 const { createGame, addPlayer } = require("./game/core/state");
 const { startGame, playCard, useBuilding, pass } = require("./game/flow/turns");
 const { draftPick } = require("./game/flow/draft");
@@ -81,6 +82,10 @@ const server = http.createServer((req, res) => {
     // Every building and its actions, so the page can show the building buttons.
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify(buildings));
+  } else if (urlPath === "/api/board") {
+    // The board's tiles, buildings and villages, so the page can draw it.
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify(boardForScreen()));
   } else if (urlPath.startsWith("/Cards/")) {
     sendFile(res, CARD_IMAGES, urlPath.slice("/Cards/".length));
   } else if (urlPath === "/") {

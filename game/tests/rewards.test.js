@@ -37,8 +37,9 @@ test("year card 15: 1st place is asked to take a card from the Market for free, 
 
 test("year card 15: the card goes into your discard pile, it costs nothing, the Market deals a new one, and the year ends", () => {
   const { game, alice } = battleWith(15, [9, 5, 3, 1]);
+  game.supplies.market = { quiver: 1 }; // a card that gives nothing when gained (some give coins)
   everyoneIsDone(game);
-  const cardId = Object.keys(game.supplies.market)[0];
+  const cardId = "quiver";
   const coinsBefore = alice.coins;
   assert.equal(answerChoice(game, "a", { cardId }), null);
   assert.ok(alice.discard.includes(cardId) || alice.hand.includes(cardId) || alice.deck.includes(cardId)); // (a new year has begun, so it may have been drawn)
@@ -59,10 +60,10 @@ test("year card 15: you can choose not to take a card, and the year ends", () =>
 
 test("year card 15: you can take a card you couldn't afford", () => {
   const { game, alice } = battleWith(15, [9, 5, 3, 1]);
+  game.supplies.market = { quiver: 1 }; // costs 3, and gives nothing when gained (some cards give coins)
   everyoneIsDone(game);
   alice.coins = 0;
-  const cardId = Object.keys(game.supplies.market)[0];
-  assert.equal(answerChoice(game, "a", { cardId }), null);
+  assert.equal(answerChoice(game, "a", { cardId: "quiver" }), null);
   assert.equal(alice.coins, 0);
 });
 
