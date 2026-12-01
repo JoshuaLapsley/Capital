@@ -10,12 +10,13 @@ import { InvestmentCard } from "../cards/InvestmentCard";
 interface PlayerPanelProps {
   player: PlayerView;
   phase: GameView["phase"];
+  lastBattle: string | null; // where they placed in last year's battle, e.g. "1st" or "tied" (null: nothing to show)
   isMe: boolean;
   isTheirTurn: boolean;
   online: boolean;
 }
 
-export function PlayerPanel({ player, phase, isMe, isTheirTurn, online }: PlayerPanelProps) {
+export function PlayerPanel({ player, phase, lastBattle, isMe, isTheirTurn, online }: PlayerPanelProps) {
   const inDraft = phase === "draft";
   const shownCards = inDraft ? player.drafted : player.inPlay;
 
@@ -26,9 +27,11 @@ export function PlayerPanel({ player, phase, isMe, isTheirTurn, online }: Player
         <strong>{player.name}</strong>
         {isMe && <span className="muted">(you)</span>}
         {player.passed && phase === "playing" && <span className="tag">passed</span>}
+        {player.doneBattling && phase === "battle" && <span className="tag">done</span>}
+        {lastBattle && <span className="tag">last battle: {lastBattle}</span>}
       </div>
 
-      <Resources coins={player.coins} food={player.food} power={player.power} />
+      <Resources coins={player.coins} food={player.food} power={player.power} strength={player.strength} />
 
       <div className="muted">
         Hand {player.handSize} · Deck {player.deckSize} · Discard {player.discard.length}

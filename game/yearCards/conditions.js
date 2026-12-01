@@ -253,10 +253,10 @@ function runYearHook(game, hookName, ...rest) {
   return hook ? hook(game, ...rest) : undefined;
 }
 
-/** Every year card in yearCards.json must have an entry here. Checked once, when the game loads. */
+/** Every year card in data/yearCards.js must have an entry here. Checked once, when the game loads. */
 function checkEveryYearCardHasAnEntry() {
   for (let number = 1; number <= 25; number++) {
-    getYearCard(number); // throws if the card is missing from yearCards.json
+    getYearCard(number); // throws if the card is missing from data/yearCards.js
     if (!yearConditions[number]) throw new Error(`Year card ${number} has no entry in yearCards/conditions.js`);
   }
 }

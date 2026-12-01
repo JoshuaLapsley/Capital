@@ -23,10 +23,12 @@ const WAITING = "waiting";
  *
  * `info` holds extra details some effects need:
  *   cardId, cardName   the card whose effects these are (for "trashThis")
+ *   cardText           what the card says, for "you may" questions (e.g. Golden Sword)
  *   inDraft            true while drafting (for "ifGainedInDraft")
  *   whenFinished       what happens once all the effects are done:
  *                        "endTurn"        the turn moves on (playing a card, using a building)
  *                        "askNextPlayer"  the next player does the same steps (see eachPlayer.js)
+ *                        "keepBattling"   nothing: in the battle, the same player can play another card
  *
  * If a step has to wait for a choice, the steps after it are saved in game.pendingChoice.after,
  * so they can carry on once the player has chosen (see choices.js).
@@ -43,7 +45,22 @@ function runEffects(game, player, effects, info = {}) {
   return DONE;
 }
 
+// Kinds of step that need things the game doesn't have yet. Each is skipped with a note in the log.
+const NOT_BUILT_YET = [
+  "moveTotal", // needs units on the board
+  "moveUnits", // needs units on the board
+  "sendUnit", // needs units on the board
+  "moveAnywhere", // needs units on the board
+  "playThis",
+  "setAside",
+];
+
 function runEffect(game, player, effect, info) {
+  if (NOT_BUILT_YET.includes(effect.type)) {
+    log(game, `(Not built yet: "${effect.type}" effect was skipped.)`);
+    return DONE;
+  }
+
   switch (effect.type) {
     // ---- Resources and cards ----
     case "gain":
@@ -57,6 +74,12 @@ function runEffect(game, player, effect, info) {
 
     case "draw":
       drawCards(player, effect.amount);
+      return DONE;
+
+    // ---- Battle ----
+    case "strength":
+      // Battle cards add to your strength for this year's battle (see battles/battle.js).
+      player.strength += effect.amount;
       return DONE;
 
     // ---- Conditions ----
@@ -90,10 +113,33 @@ function runEffect(game, player, effect, info) {
       }
       askChoice(game, player, {
         kind: "trashFromHand",
-        prompt: "Choose a card from your hand to trash.",
+        prompt: effect.prompt || "Choose a card from your hand to trash.",
         ifChosen: effect.then || [],
         info,
       });
+      return WAITING;
+    }
+
+    // ---- "You may..." ----
+    case "optional": {
+      // e.g. Golden Sword: "You may pay 2 Coins for +2 Strength and +2 Food."
+      // The player chooses yes or no. Yes: the steps happen, in order. No: none of them happen.
+      // If any step can't be done (e.g. not enough coins), none of them can, so the player isn't asked.
+      const reason = whyStepsCantHappen(player, effect.effects);
+      if (reason) {
+        log(game, `${player.name} can't do the "you may" part of ${info.cardName || "the card"}: ${reason}.`);
+        return DONE;
+      }
+      const question = info.cardText ? `${info.cardName}: ${info.cardText}` : "Do you want to do this?";
+
+      // "You may trash a card from your hand for..." (Rusty Sword): choosing a card already has a
+      // "Don't trash a card" button, so ask that straight away instead of asking yes or no first.
+      const [first, ...rest] = effect.effects;
+      if (first.type === "trashFromHand" && rest.length === 0) {
+        return runEffect(game, player, { ...first, prompt: question }, info);
+      }
+
+      askChoice(game, player, { kind: "yesNo", prompt: question, ifChosen: effect.effects, info });
       return WAITING;
     }
 
@@ -173,18 +219,6 @@ function runEffect(game, player, effect, info) {
       return WAITING;
     }
 
-    // ---- Not built yet ----
-    // (These cases share one block on purpose: each of them just writes a note in the log.)
-    case "strength": // TODO: needs battles
-    case "moveTotal": // TODO: needs units on the board
-    case "moveUnits": // TODO: needs units on the board
-    case "sendUnit": // TODO: needs units on the board
-    case "moveAnywhere": // TODO: needs units on the board
-    case "optional": // TODO: needs the player to choose yes or no
-    case "playThis": // TODO
-    case "setAside": // TODO
-      log(game, `(Not built yet: "${effect.type}" effect was skipped.)`);
-      return DONE;
     case "bakeryAction":
       if (player.coins === 0) {
         log(game, `${player.name} has no coins to spend at the Bakery.`);
@@ -233,6 +267,25 @@ function removeOneCard(player, cardId) {
     }
   }
   return false;
+}
+
+/**
+ * Why a "you may" can't be done, or null if it can. Checked before the player is asked.
+ *   - a step that isn't built yet (e.g. moving a unit): the rest would happen without it
+ *   - "pay" steps: they must have enough (all the payments together)
+ *   - "trashFromHand": they need a card in hand
+ */
+function whyStepsCantHappen(player, steps) {
+  const cost = {};
+  for (const step of steps) {
+    if (NOT_BUILT_YET.includes(step.type)) return `"${step.type}" isn't built yet`;
+    if (step.type === "pay") cost[step.resource] = (cost[step.resource] || 0) + step.amount;
+    if (step.type === "trashFromHand" && player.hand.length === 0) return "no cards in hand to trash";
+  }
+  for (const [resource, amount] of Object.entries(cost)) {
+    if (player[resource] < amount) return `not enough ${resource} (needs ${amount})`;
+  }
+  return null;
 }
 
 /** The cards in a stock (e.g. "stables") that are still in stock and that the player can afford. */

@@ -16,10 +16,11 @@ function viewFor(game, viewerId) {
     turn: game.turn,
     firstPlayer: game.firstPlayer,
     yearCard: game.yearCard, // the year card face up this year (its number), or null
-    yearCardDetails: currentYearCard(game), // that card's details from yearCards.json (picture, special condition...), or null
+    yearCardDetails: currentYearCard(game), // that card's details from data/yearCards.js (picture, special condition...), or null
     yearCardsLeft: game.yearCardDeck ? game.yearCardDeck.length : 0, // how many year cards are still face down
     winner: game.winner,
     draft: game.draft,
+    lastConflict: game.lastConflict, // how the most recent battle ended: { year, type, placements }
     buildingActionsLeft: game.buildingActionsLeft,
     supplies: game.supplies,
     prices: allPrices(game), // what each card for sale costs this year (a year card can change it)
@@ -44,6 +45,7 @@ function viewFor(game, viewerId) {
       coins: p.coins,
       food: p.food,
       power: p.power,
+      strength: p.strength,
       hand: p.id === viewerId ? p.hand : null, // only your own hand
       handSize: p.hand.length,
       deckSize: p.deck.length,
@@ -53,6 +55,7 @@ function viewFor(game, viewerId) {
       drafted: p.drafted,
       investments: p.investments,
       passed: p.passed,
+      doneBattling: p.doneBattling,
     })),
   };
 }

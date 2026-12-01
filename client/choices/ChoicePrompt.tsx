@@ -8,6 +8,7 @@
 //   buyCard        -> BuyCardPrompt         (e.g. the Stables or Market: which card to buy)
 //   gainFromTrash  -> GainFromTrashPrompt   (e.g. the Midden: which card to take from the trash)
 //   collectInvestment -> CollectInvestmentPrompt (the Bank: which investment to take the coins off)
+//   yesNo          -> YesNoPrompt           ("You may..." on a card, e.g. Golden Sword)
 
 import type { BuyCardDetails, ExchangeDetails, GameView, PlayerView, Send } from "../types";
 import { chooser, isMyChoice } from "../gameHelpers";
@@ -16,6 +17,7 @@ import { ExchangePrompt } from "./ExchangePrompt";
 import { BuyCardPrompt } from "./BuyCardPrompt";
 import { GainFromTrashPrompt } from "./GainFromTrashPrompt";
 import { CollectInvestmentPrompt } from "./CollectInvestmentPrompt";
+import { YesNoPrompt } from "./YesNoPrompt";
 
 interface ChoicePromptProps {
   game: GameView;
@@ -50,6 +52,8 @@ export function ChoicePrompt({ game, me, send }: ChoicePromptProps) {
     }
     case "gainFromTrash":
       return <GainFromTrashPrompt prompt={choice.prompt} trash={game.trash} send={send} />;
+    case "yesNo":
+      return <YesNoPrompt prompt={choice.prompt} send={send} />;
     case "collectInvestment":
       return <CollectInvestmentPrompt prompt={choice.prompt} investments={me.investments} send={send} />;
   }

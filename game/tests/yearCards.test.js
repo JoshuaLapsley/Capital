@@ -8,7 +8,7 @@ const { viewFor } = require("../core/view");
 const { playCard, useBuilding, pass } = require("../flow/turns");
 const { getCard } = require("../cards/decks");
 const { answerChoice } = require("../cards/choices");
-const { newGame, everyonePasses, startNextYearWithCard } = require("./helpers");
+const { newGame, startNextYearWithCard, finishYear } = require("./helpers");
 
 // ---- Year cards ----
 
@@ -23,7 +23,7 @@ test("a new year card is flipped each year, and no card comes up twice", () => {
   const { game } = newGame({ yearCards: true });
   const seen = [game.yearCard];
   for (let year = 1; year <= 3; year++) {
-    everyonePasses(game);
+    finishYear(game);
     seen.push(game.yearCard);
   }
   assert.equal(new Set(seen).size, 4);
@@ -91,7 +91,7 @@ test("the Market isn't redealt after a year card 3 year where it was used (it ha
   startNextYearWithCard(game, 3);
   game.buildingActionsLeft.market = 2; // used once, out of 3
   game.supplies.market = { pickaxe: 5 };
-  everyonePasses(game);
+  finishYear(game);
   assert.deepEqual(game.supplies.market, { pickaxe: 5 });
 });
 

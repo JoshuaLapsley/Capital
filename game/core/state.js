@@ -7,7 +7,7 @@ const settings = require("./settings");
 /** A new, empty game, waiting for players to join. */
 function createGame() {
   return {
-    phase: "lobby", // "lobby" -> "draft" -> "playing" -> "finished"
+    phase: "lobby", // "lobby" -> "draft" -> then each year: "playing" -> "battle" -> ... -> "finished"
     year: 0,
     players: [],
     turn: 0, // which player's turn it is (their position in the players list)
@@ -18,12 +18,13 @@ function createGame() {
       "year 5-8": [],
       "year 9+": [],
     },
-    yearCardDeck: [], // the year cards still to come (their numbers), shuffled; see yearCards.js
+    yearCardDeck: [], // the year cards still to come (their numbers), shuffled; see yearCards/yearCards.js
     yearCard: null, // the year card face up this year (its number); its special condition applies all year
     draft: null, // during the draft: { round, pool (the cards out), picksLeft (who picks next, in order) }
     buildingActionsThisYear: {}, // how many actions each building started the year with (a year card can change it)
     buildingActionsLeft: {}, // e.g. { city_center: 2, bank: 1, ... }; refilled at the start of each year
     eachPlayer: null, // while every player is doing something in turn at the start of a year (see eachPlayer.js)
+    lastConflict: null, // how the most recent battle ended: { year, type, placements } (see battles/battle.js)
     pendingChoice: null, // when a card asks a player to choose something; nothing else happens until they do
     supplies: {}, // face-up stocks to buy from, e.g. { stables: { colt: 5, mare: 3, ... } }
     trash: [], // cards removed from the game
@@ -42,6 +43,7 @@ function createPlayer(id, name) {
     coins: settings.startingCoins,
     food: settings.startingFood,
     power: settings.startingPower,
+    strength: 0, // from battle cards played this year; goes back to 0 at the end of each year
 
     // Cards
     deck: [], // face down; nobody sees the order
@@ -53,6 +55,7 @@ function createPlayer(id, name) {
     investments: [], // investments bought at the Bank, for the rest of the game: [{ cardId, coins }]
 
     passed: false, // true once the player has passed for the rest of the year
+    doneBattling: false, // true once the player has finished playing battle cards in this year's battle
   };
 }
 
@@ -64,9 +67,16 @@ function addPlayer(game, id, name) {
   return null;
 }
 
+/** If someone is in the middle of a choice, the message to show anyone trying to do something else. */
+function waitingForChoice(game) {
+  if (!game.pendingChoice) return null;
+  const chooser = game.players.find((p) => p.id === game.pendingChoice.playerId);
+  return `Waiting for ${chooser.name} to choose.`;
+}
+
 /** Write a line to the game's log. */
 function log(game, message) {
   game.log.push(message);
 }
 
-module.exports = { createGame, createPlayer, addPlayer, log };
+module.exports = { createGame, createPlayer, addPlayer, waitingForChoice, log };

@@ -4,15 +4,15 @@
 // The server will call these when a player clicks something.
 
 const settings = require("../core/settings");
-const { log } = require("../core/state");
+const { log, waitingForChoice } = require("../core/state");
 const { getCard, buildDeck, buildSupply, shuffle } = require("../cards/decks");
 const { runEffects, cardsYouCanBuy, WAITING } = require("../cards/effects");
-const { endYear } = require("./years");
 const { startDraft, dealRandomCards } = require("./draft");
 const buildings = require("../buildings/buildings");
 const { buildYearCardDeck } = require("../yearCards/yearCards");
 const { runYearHook } = require("../yearCards/conditions");
 const { actionStepsThisYear } = require("../buildings/prices");
+const { startBattle } = require("../battles/battle");
 
 // ---------- Starting the game ----------
 
@@ -30,7 +30,7 @@ function startGame(game, { randomCards = false, yearCards = true } = {}) {
     game.yearDecks[deckName] = shuffle(buildDeck(deckName));
   }
 
-  // Shuffle the year cards. One is flipped at the start of each year (see yearCards.js).
+  // Shuffle the year cards. One is flipped at the start of each year (see yearCards/yearCards.js).
   game.yearCardDeck = yearCards ? buildYearCardDeck() : null;
 
   // Fill the Stables (5 of each horse) and the Bank (4 of each investment).
@@ -56,14 +56,7 @@ function isTheirTurn(game, playerId) {
   return game.phase === "playing" && game.players[game.turn].id === playerId;
 }
 
-/** If someone is in the middle of a choice, the message to show anyone trying to do something else. */
-function waitingForChoice(game) {
-  if (!game.pendingChoice) return null;
-  const chooser = game.players.find((p) => p.id === game.pendingChoice.playerId);
-  return `Waiting for ${chooser.name} to choose.`;
-}
-
-/** Move to the next player who hasn't passed. If everyone has passed, the year ends. */
+/** Move to the next player who hasn't passed. If everyone has passed, the year's battle begins. */
 function nextTurn(game) {
   if (game.phase !== "playing") return; // e.g. someone just won
   for (let step = 1; step <= game.players.length; step++) {
@@ -73,7 +66,7 @@ function nextTurn(game) {
       return;
     }
   }
-  endYear(game);
+  startBattle(game);
 }
 
 // ---------- Actions a player can take on their turn ----------
@@ -96,6 +89,7 @@ function playCard(game, playerId, handIndex) {
   const result = runEffects(game, player, card.whenPlayed.effects, {
     cardId,
     cardName: card.name,
+    cardText: card.whenPlayed.text,
     whenFinished: "endTurn",
   });
 

@@ -17,6 +17,7 @@ const buildings = require("./game/buildings/buildings");
 const { createGame, addPlayer } = require("./game/core/state");
 const { startGame, playCard, useBuilding, pass } = require("./game/flow/turns");
 const { draftPick } = require("./game/flow/draft");
+const { playBattleCard, doneBattling } = require("./game/battles/battle");
 const { answerChoice } = require("./game/cards/choices");
 const { viewFor } = require("./game/core/view");
 const { createHistory, remember, takeBack } = require("./game/core/history");
@@ -138,6 +139,8 @@ function undo(playerId) {
 //   { type: "playCard", index }         play a card from your hand
 //   { type: "useBuilding", building, action }   take an action at a building, e.g. "city_center", "power"
 //   { type: "pass" }                    pass for the rest of the year
+//   { type: "playBattleCard", index }   in the battle: play a battle card from your hand
+//   { type: "doneBattling" }            in the battle: you're done playing battle cards
 //   { type: "choose", handIndex }       answer a card's question, e.g. which card to trash
 //   { type: "choose", skip: true }      answer by choosing nothing, e.g. don't trash a card
 //   { type: "choose", amount }          answer with a number, e.g. how many coins to spend at the Bakery
@@ -194,9 +197,19 @@ function handle(socket, msg) {
       return undoable(() => useBuilding(game, playerId, msg.building, msg.action));
     case "pass":
       return undoable(() => pass(game, playerId));
+    case "playBattleCard":
+      return undoable(() => playBattleCard(game, playerId, msg.index));
+    case "doneBattling":
+      return undoable(() => doneBattling(game, playerId));
     case "choose":
       return undoable(() =>
-        answerChoice(game, playerId, { handIndex: msg.handIndex, skip: msg.skip === true, amount: msg.amount, cardId: msg.cardId }),
+        answerChoice(game, playerId, {
+          handIndex: msg.handIndex,
+          skip: msg.skip === true,
+          yes: msg.yes === true,
+          amount: msg.amount,
+          cardId: msg.cardId,
+        }),
       );
     case "undo":
       return undo(playerId);

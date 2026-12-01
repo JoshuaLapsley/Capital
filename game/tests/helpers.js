@@ -3,6 +3,7 @@
 const settings = require("../core/settings");
 const { createGame, addPlayer } = require("../core/state");
 const { startGame, pass } = require("../flow/turns");
+const { doneBattling } = require("../battles/battle");
 const { draftPick } = require("../flow/draft");
 const { answerChoice } = require("../cards/choices");
 
@@ -49,7 +50,7 @@ function newGame(options) {
 }
 
 /**
- * Everyone passes, in turn order, so the next year begins.
+ * Everyone passes, in turn order, so the battle begins.
  * If a year card is asking players to choose something first (e.g. year card 7), they all say no.
  */
 function everyonePasses(game) {
@@ -57,10 +58,16 @@ function everyonePasses(game) {
   for (let i = 0; i < 4; i++) pass(game, game.players[game.turn].id);
 }
 
+/** Everyone passes, then everyone is done in the battle without playing anything, so the next year begins. */
+function finishYear(game) {
+  everyonePasses(game);
+  for (let i = 0; i < 4; i++) doneBattling(game, game.players[game.turn].id);
+}
+
 /** Make `number` the year card for next year, then start that year. (Works with year cards off, too.) */
 function startNextYearWithCard(game, number) {
   game.yearCardDeck = [number, ...(game.yearCardDeck || [])];
-  everyonePasses(game);
+  finishYear(game);
 }
 
-module.exports = { newGameInDraft, finishDraft, newGame, everyonePasses, startNextYearWithCard };
+module.exports = { newGameInDraft, finishDraft, newGame, everyonePasses, finishYear, startNextYearWithCard };

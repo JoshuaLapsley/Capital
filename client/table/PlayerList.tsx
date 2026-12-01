@@ -2,6 +2,7 @@
 
 import type { GameView, PlayerView } from "../types";
 import { PlayerPanel } from "./PlayerPanel";
+import { lastBattlePlace } from "../gameHelpers";
 
 interface PlayerListProps {
   game: GameView;
@@ -17,6 +18,7 @@ export function PlayerList({ game, me, connected }: PlayerListProps) {
           key={player.id}
           player={player}
           phase={game.phase}
+          lastBattle={lastBattlePlace(game, player.id)}
           isMe={player.id === me.id}
           isTheirTurn={index === game.turn && game.phase !== "finished"}
           online={connected.includes(player.id)}

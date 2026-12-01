@@ -1,15 +1,16 @@
-// A player's coins, food and power, on one line.
+// A player's coins, food, power and strength, on one line.
 
 interface ResourcesProps {
   coins: number;
   food: number;
   power: number;
+  strength: number; // for this year's battle
 }
 
-export function Resources({ coins, food, power }: ResourcesProps) {
+export function Resources({ coins, food, power, strength }: ResourcesProps) {
   return (
     <div>
-      🪙 {coins} · 🍞 {food} · ⚡ {power}
+      🪙 {coins} · 🍞 {food} · ⚡ {power} · ⚔️ {strength}
     </div>
   );
 }

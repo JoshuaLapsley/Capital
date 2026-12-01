@@ -12,7 +12,7 @@ export interface Card {
   image: string; // e.g. "Cards/0-4/Buggy.png"
 }
 
-/** A year card (from game/data/yearCards.json). One is face up each year, and its special condition changes the rules. */
+/** A year card (from game/data/yearCards.js). One is face up each year, and its special condition changes the rules. */
 export interface YearCard {
   number: number;
   type: string; // "Duel", "Melee" or "Accord"
@@ -41,6 +41,7 @@ export interface PlayerView {
   coins: number;
   food: number;
   power: number;
+  strength: number; // from battle cards played this year; back to 0 at the end of the year
   hand: string[] | null; // your own hand; null for other players
   handSize: number;
   deckSize: number;
@@ -50,6 +51,17 @@ export interface PlayerView {
   drafted: string[];
   investments: Investment[]; // bought at the Bank; in front of the player for the rest of the game
   passed: boolean;
+  doneBattling: boolean; // finished playing battle cards in this year's battle
+}
+
+/**
+ * How a battle ended. placements: player id -> place (1 = 1st), or null for "not placed" (a tied duel).
+ * An Accord ("peaceful") places nobody, so its placements are empty.
+ */
+export interface Conflict {
+  year: number;
+  type: "free for all" | "duel" | "peaceful";
+  placements: Record<string, number | null>;
 }
 
 /** An investment in front of a player, and the coins built up on it. */
@@ -59,11 +71,12 @@ export interface Investment {
 }
 
 export interface GameView {
-  phase: "lobby" | "draft" | "playing" | "finished";
+  phase: "lobby" | "draft" | "playing" | "battle" | "finished";
+  lastConflict: Conflict | null; // how the most recent battle ended
   year: number;
   turn: number;
   firstPlayer: number;
-  yearCard: number | null; // the year card face up this year (its number in yearCards.json), or null
+  yearCard: number | null; // the year card face up this year (its number in game/data/yearCards.js), or null
   yearCardDetails: YearCard | null; // that card's details, or null
   yearCardsLeft: number; // how many year cards are still face down
   winner: string | null;
@@ -82,7 +95,7 @@ export interface GameView {
 /** A question a card is asking a player, e.g. Scraps: "Choose a card from your hand to trash." */
 export interface PendingChoice {
   playerId: string; // who has to choose
-  kind: "trashFromHand" | "exchange" | "buyCard" | "gainFromTrash" | "collectInvestment";
+  kind: "trashFromHand" | "exchange" | "buyCard" | "gainFromTrash" | "collectInvestment" | "yesNo";
   prompt: string; // the question, as shown on screen
   details: ExchangeDetails | BuyCardDetails | Record<string, never>; // extra info for some kinds of question
 }
@@ -111,8 +124,11 @@ export type Action =
   | { type: "playCard"; index: number }
   | { type: "useBuilding"; building: string; action: string }
   | { type: "pass" }
+  | { type: "playBattleCard"; index: number }
+  | { type: "doneBattling" }
   | { type: "choose"; handIndex: number }
   | { type: "choose"; skip: true }
+  | { type: "choose"; yes: true }
   | { type: "choose"; amount: number }
   | { type: "choose"; cardId: string }
   | { type: "undo" }

@@ -23,6 +23,8 @@ const { askNextPlayer } = require("../flow/eachPlayer");
  *   trashFromHand:  { handIndex }   the position in their hand of the card to trash
  *                   { skip: true }  don't trash anything (so the "if you did" steps don't happen)
  *   exchange:       { amount }      how many to spend, e.g. 3 coins at the Bakery
+ *   yesNo:          { yes: true }   yes, do it ("You may..." on a card, e.g. Golden Sword)
+ *                   { skip: true }  no
  *   buyCard:        { cardId }      which card to buy, e.g. "colt" at the Stables
  *                   { skip: true }  don't buy anything
  *   collectInvestment: { cardId }   which of your investments to take the coins off
@@ -51,6 +53,17 @@ function answerChoice(game, playerId, answer) {
       game.trash.push(cardId);
       log(game, `${player.name} trashed ${getCard(cardId).name}.`);
       stepsNext = [...choice.ifChosen, ...choice.after]; // they did trash one, so the "if you did" steps happen
+      break;
+    }
+    case "yesNo": {
+      // "You may...": yes, the steps happen; no, they don't.
+      if (answer.yes) {
+        log(game, `${player.name} chose to do it.`);
+        stepsNext = [...choice.ifChosen, ...choice.after];
+      } else {
+        log(game, `${player.name} chose not to.`);
+        stepsNext = choice.after;
+      }
       break;
     }
     case "exchange": {

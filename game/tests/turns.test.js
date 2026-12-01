@@ -4,7 +4,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { playCard, pass } = require("../flow/turns");
-const { newGame } = require("./helpers");
+const { newGame, finishYear } = require("./helpers");
 
 // ---- Playing cards ----
 
@@ -50,9 +50,9 @@ test("turns go around the table: Alice, Bob, Cat, Dan, then Alice again", () => 
   assert.deepEqual(order, ["Alice", "Bob", "Cat", "Dan", "Alice"]);
 });
 
-test("when all 4 players pass, the next year starts and the next player goes first", () => {
+test("when all 4 players pass and the battle is over, the next year starts and the next player goes first", () => {
   const { game } = newGame();
-  for (const id of ["a", "b", "c", "d"]) pass(game, id);
+  finishYear(game);
   assert.equal(game.year, 1);
   assert.equal(game.turn, 1); // Bob goes first in year 1
 });

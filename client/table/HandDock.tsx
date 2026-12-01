@@ -1,7 +1,10 @@
-// Your hand, fixed to the bottom of the screen, with your deck and discard counts and the Pass button.
+// Your hand, fixed to the bottom of the screen, with your deck and discard counts, and a button:
+//   during the year: "Pass for the year"
+//   in the battle:   "Done battling"
 //
-// Clicking a card in your hand does one of two things:
-//   - normally, on your turn: plays it (action cards only; battle cards can't be played yet)
+// Clicking a card in your hand does one of three things:
+//   - during the year, on your turn: plays it (action cards only)
+//   - in the battle, on your turn: plays it (battle cards only); you can play as many as you like
 //   - when a card has asked you to choose a card from your hand (e.g. Scraps): chooses it
 
 import type { GameView, PlayerView, Send } from "../types";
@@ -19,6 +22,7 @@ interface HandDockProps {
 export function HandDock({ game, me, myTurn, send }: HandDockProps) {
   const { getCard } = useCards();
   const playing = game.phase === "playing";
+  const battling = game.phase === "battle";
   const choosing = isMyChoice(game, me) && game.pendingChoice?.kind === "trashFromHand";
   const someoneIsChoosing = !!game.pendingChoice;
   const hand = me.hand ?? [];
@@ -33,6 +37,11 @@ export function HandDock({ game, me, myTurn, send }: HandDockProps) {
             Pass for the year
           </button>
         )}
+        {battling && (
+          <button onClick={() => send({ type: "doneBattling" })} disabled={!myTurn || someoneIsChoosing}>
+            Done battling ({me.strength} strength)
+          </button>
+        )}
       </div>
 
       <div className="cards">
@@ -44,15 +53,17 @@ export function HandDock({ game, me, myTurn, send }: HandDockProps) {
             return <CardView key={index} cardId={cardId} onClick={() => send({ type: "choose", handIndex: index })} />;
           }
 
-          // Playing: only action cards, only on your turn, and not while someone is choosing.
+          // Playing: on your turn, and not while someone is choosing.
+          // Action cards during the year; battle cards in the battle.
           const isBattle = getCard(cardId)?.type === "battle";
+          const rightKind = (playing && !isBattle) || (battling && isBattle);
           return (
             <CardView
               key={index}
               cardId={cardId}
               note={isBattle ? "Battle" : undefined}
-              disabled={!playing || !myTurn || isBattle || someoneIsChoosing}
-              onClick={() => send({ type: "playCard", index })}
+              disabled={!myTurn || !rightKind || someoneIsChoosing}
+              onClick={() => send(battling ? { type: "playBattleCard", index } : { type: "playCard", index })}
             />
           );
         })}

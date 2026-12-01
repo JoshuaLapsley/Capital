@@ -42,12 +42,14 @@ function beginYear(game) {
 }
 
 /**
- * End of a year: the year card's end-of-year condition happens, coins go onto investments,
- * then it's the next year, and the next player goes first.
+ * End of a year (after the battle, see battles/battle.js): the year card's end-of-year condition happens,
+ * coins go onto investments, everyone's strength goes back to 0, then it's the next year,
+ * and the next player goes first.
  */
 function endYear(game) {
   runYearHook(game, "atEndOfYear");
   payInvestments(game);
+  for (const player of game.players) player.strength = 0; // strength only lasts for one year's battle
   game.year++;
   game.firstPlayer = (game.firstPlayer + 1) % game.players.length;
   beginYear(game);

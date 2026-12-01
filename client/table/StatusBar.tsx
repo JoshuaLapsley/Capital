@@ -10,16 +10,22 @@ interface StatusBarProps {
 }
 
 export function StatusBar({ game, me }: StatusBarProps) {
-  const badge = game.phase === "draft" ? `Draft, round ${game.draft?.round} of 2` : `Year ${game.year}`;
   const deckSizes = Object.entries(game.yearDeckSizes)
     .map(([deckName, size]) => `${deckName}: ${size}`)
     .join(" · ");
 
   return (
     <div className="status">
-      <span className="badge">{badge}</span>
+      <span className="badge">{badgeText(game)}</span>
       <strong className={isMyTurn(game, me) ? "mine" : ""}>{statusText(game, me)}</strong>
       <span className="muted">Decks: {deckSizes}</span>
     </div>
   );
+}
+
+/** The badge at the start of the line, e.g. "Draft, round 1 of 2", "Year 3", or "Year 3 · Battle". */
+function badgeText(game: GameView): string {
+  if (game.phase === "draft") return `Draft, round ${game.draft?.round} of 2`;
+  if (game.phase === "battle") return `Year ${game.year} · Battle`;
+  return `Year ${game.year}`;
 }

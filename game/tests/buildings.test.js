@@ -7,7 +7,7 @@ const { viewFor } = require("../core/view");
 const { playCard, useBuilding, pass } = require("../flow/turns");
 const { getCard } = require("../cards/decks");
 const { answerChoice } = require("../cards/choices");
-const { newGame } = require("./helpers");
+const { newGame, finishYear } = require("./helpers");
 
 // ---- Building actions ----
 
@@ -55,7 +55,7 @@ test("building actions are refilled at the start of the next year", () => {
   const { game } = newGame();
   useBuilding(game, "a", "city_center", "citizen");
   useBuilding(game, "b", "city_center", "citizen");
-  for (const id of ["c", "d", "a", "b"]) pass(game, id);
+  finishYear(game);
   assert.equal(game.year, 1);
   assert.equal(game.buildingActionsLeft.city_center, 2);
 });
@@ -229,7 +229,7 @@ test("buying from the Market works like the Stables, and a new card replaces it"
 test("if nobody uses the Market in a year, it's shuffled away and 5 new cards are dealt", () => {
   const { game } = newGame();
   game.supplies.market = { pickaxe: 5 }; // a Market we'll recognise
-  for (const id of ["a", "b", "c", "d"]) pass(game, id); // a year with no Market actions
+  finishYear(game); // a year with no Market actions
   assert.equal(game.year, 1);
   assert.equal(cardsOut(game.supplies.market), 5);
   assert.notDeepEqual(game.supplies.market, { pickaxe: 5 }); // redealt (5 Pickaxes again is practically impossible)
@@ -241,7 +241,7 @@ test("if someone used the Market in a year, it stays as it is", () => {
   useBuilding(game, "a", "market", "buy");
   answerChoice(game, "a", { skip: true }); // used the Market, bought nothing
   const marketBefore = { ...game.supplies.market };
-  for (const id of ["b", "c", "d", "a"]) pass(game, id);
+  finishYear(game);
   assert.equal(game.year, 1);
   assert.deepEqual(game.supplies.market, marketBefore);
 });
@@ -324,9 +324,9 @@ test("you can't buy an investment you can't afford, or one the Bank has run out 
 test("at the end of each year: +3 coins on a small investment, +5 on a large one", () => {
   const { game, alice } = newGame();
   alice.investments = [{ cardId: "small_investment", coins: 0 }, { cardId: "large_investment", coins: 0 }];
-  for (const id of ["a", "b", "c", "d"]) pass(game, id);
+  finishYear(game);
   assert.deepEqual(alice.investments, [{ cardId: "small_investment", coins: 3 }, { cardId: "large_investment", coins: 5 }]);
-  for (const id of ["b", "c", "d", "a"]) pass(game, id);
+  finishYear(game);
   assert.deepEqual(alice.investments.map((i) => i.coins), [6, 10]);
   assert.equal(alice.coins, 15); // the coins stay on the cards until you take them off
 });
