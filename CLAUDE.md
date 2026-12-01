@@ -46,7 +46,8 @@ The game runs on the home server: `ssh joshlapsley@homeserver`. To deploy:
    - `git pull`
    - `npm install` (needed because `node_modules/` isn't in git; quick if nothing changed)
    - `npm run build` (needed because `dist/` isn't in git)
-   - Stop the old server if it's running, then start it with `npm start`.
+   - `systemctl --user restart capital` (the server runs as the `capital` systemd user service; restarting ends any game in progress)
+   - Check it: `systemctl --user is-active capital`, and `journalctl --user -u capital -n 5` for its log.
 
 Card images (`Cards/`) aren't in git; they're copied to the server separately.
 
