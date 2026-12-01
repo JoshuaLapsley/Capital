@@ -15,6 +15,8 @@ export const TILE_TOOLS: Tool[] = [
   { char: ".", label: "Wild", kind: "tile" },
   { char: "~", label: "Water", kind: "tile" },
   { char: "=", label: "Road", kind: "tile" },
+  { char: "#", label: "City wall", kind: "tile" },
+  { char: "+", label: "Gate", kind: "tile" },
   { char: " ", label: "Empty", kind: "tile" },
 ];
 
@@ -69,5 +71,5 @@ function PaletteGroup({ title, tools, current, onChoose, placed }: PaletteGroupP
 
 /** A class-name-safe name for each tile character, for its swatch colour. */
 function toolClass(char: string): string {
-  return { ".": "wild", "~": "water", "=": "road", " ": "empty" }[char] ?? "other";
+  return { ".": "wild", "~": "water", "=": "road", "#": "wall", "+": "gate", " ": "empty" }[char] ?? "other";
 }

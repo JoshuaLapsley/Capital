@@ -20,7 +20,7 @@ export function BoardTab({ board, players }: BoardTabProps) {
   return (
     <section className="panel board-tab">
       <TileInfo tile={selected} layout={layout} players={players} boardName={board.name} />
-      <Board layout={layout} villageNames={players.map((p) => p.name)} selected={selected} onTileDown={setSelected} />
+      <Board layout={layout} selected={selected} onTileDown={setSelected} />
     </section>
   );
 }

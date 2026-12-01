@@ -3,7 +3,7 @@
 // A board is valid when:
 //   - it has a name (up to 40 characters)
 //   - its map is between 5 x 5 and 50 x 50 tiles, every row the same length
-//   - it only uses the characters in data/board.js (wild, water, road, villages, buildings, and spaces)
+//   - it only uses the characters in data/board.js (wild, water, road, wall, gate, villages, buildings, and spaces)
 //   - each building is used at most once, and always as one 4 x 4 block
 //   - each of the 4 players has a village (an area of any shape, of their number 1 to 4)
 
@@ -11,7 +11,7 @@ const { BUILDINGS } = require("../data/board");
 
 const MIN_SIZE = 5;
 const MAX_SIZE = 50;
-const ALLOWED = new Set([" ", ".", "~", "=", "1", "2", "3", "4", ...Object.keys(BUILDINGS)]);
+const ALLOWED = new Set([" ", ".", "~", "=", "#", "+", "1", "2", "3", "4", ...Object.keys(BUILDINGS)]);
 
 /** Everything wrong with a board, as a list of messages. An empty list means it's fine. */
 function problemsWithBoard({ name, map }) {

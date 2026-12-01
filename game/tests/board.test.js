@@ -13,7 +13,7 @@ const path = require("node:path");
 
 const board = buildBoard(CLASSIC.map); // the Classic board
 
-/** Can you get from a tile to a goal tile by walking along road (and the village you start in)? Searches outwards, tile by tile. */
+/** Can you get from a tile to a goal tile by walking along road and through gates (and the village you start in)? Searches outwards, tile by tile. */
 function roadConnects(start, isGoal) {
   const seen = new Set([start]);
   const toVisit = [start];
@@ -21,7 +21,7 @@ function roadConnects(start, isGoal) {
     const tile = toVisit.shift();
     for (const next of board.neighbours(tile)) {
       if (isGoal(next)) return true;
-      const walkable = next.terrain === "road" || (next.village !== null && next.village === start.village);
+      const walkable = next.terrain === "road" || next.terrain === "gate" || (next.village !== null && next.village === start.village);
       if (walkable && !seen.has(next)) {
         seen.add(next);
         toVisit.push(next);
@@ -31,22 +31,22 @@ function roadConnects(start, isGoal) {
   return false;
 }
 
-test("the board is 48 x 48: the 30 x 30 picture, plus 9 tiles out to a village on each side", () => {
-  assert.equal(board.width, 48);
-  assert.equal(board.height, 48);
+test("the board is 50 x 50: the 30 x 30 picture, a city wall round it, and 9 tiles out to a village on each side", () => {
+  assert.equal(board.width, 50);
+  assert.equal(board.height, 50);
 });
 
 test("every tile can be looked up by where it is", () => {
-  const tile = board.tileAt(23, 23);
-  assert.deepEqual(tile, { x: 23, y: 23, terrain: "building", building: "city_center", village: null });
+  const tile = board.tileAt(24, 24);
+  assert.deepEqual(tile, { x: 24, y: 24, terrain: "building", building: "city_center", village: null });
   assert.equal(board.tileAt(0, 0), null); // a corner: not part of the board
   assert.equal(board.tileAt(-1, 5), null); // off the edge
 });
 
 test("the board has wild, water and road tiles, as in the picture", () => {
-  assert.equal(board.tileAt(9, 9).terrain, "wild"); // the picture's top-left corner
-  assert.equal(board.tileAt(38, 9).terrain, "water"); // the picture's top-right corner
-  assert.equal(board.tileAt(23, 30).terrain, "road"); // the road south of the City Center
+  assert.equal(board.tileAt(10, 10).terrain, "wild"); // the picture's top-left corner
+  assert.equal(board.tileAt(39, 10).terrain, "water"); // the picture's top-right corner
+  assert.equal(board.tileAt(24, 31).terrain, "road"); // the road south of the City Center
 });
 
 test("there are 9 buildings, each a 4 x 4 block, and the City Center is in the middle", () => {
@@ -57,25 +57,49 @@ test("there are 9 buildings, each a 4 x 4 block, and the City Center is in the m
     assert.equal(board.tiles.filter((t) => t.building === b.id).length, 16, b.name);
   }
   const cityCenter = board.buildings.find((b) => b.id === "city_center");
-  assert.deepEqual([cityCenter.x, cityCenter.y], [22, 22]);
+  assert.deepEqual([cityCenter.x, cityCenter.y], [23, 23]);
 });
 
 test("each player has a 2 x 2 village at the end of a road: 1 top, 2 bottom, 3 right, 4 left", () => {
   const where = Object.fromEntries(board.villages.map((v) => [v.seat, [v.x, v.y]]));
-  assert.deepEqual(where, { 1: [23, 0], 2: [23, 46], 3: [46, 23], 4: [0, 23] });
+  assert.deepEqual(where, { 1: [24, 0], 2: [24, 48], 3: [48, 24], 4: [0, 24] });
   for (const v of board.villages) assert.equal(board.tiles.filter((t) => t.village === v.seat).length, 4);
 });
 
-test("the road out to each village is 9 tiles long (the 2 black tiles in the picture, plus 7 more)", () => {
-  for (let y = 2; y <= 10; y++) {
-    assert.equal(board.tileAt(23, y).terrain, "road", `top road at y ${y}`);
+test("outside each gate, the road carries on 7 tiles to the village", () => {
+  for (let y = 2; y <= 8; y++) {
     assert.equal(board.tileAt(24, y).terrain, "road", `top road at y ${y}`);
+    assert.equal(board.tileAt(25, y).terrain, "road", `top road at y ${y}`);
   }
-  assert.equal(board.tileAt(23, 11).terrain, "road"); // and it carries on into the picture's road
-  assert.equal(board.tileAt(22, 5), null); // the road out is only 2 tiles wide
+  assert.equal(board.tileAt(24, 9).terrain, "gate"); // then the gate
+  assert.equal(board.tileAt(24, 10).terrain, "road"); // and inside, the picture's road
+  assert.equal(board.tileAt(23, 5), null); // the road out is only 2 tiles wide
 });
 
-test("every village is joined to the City Center by road", () => {
+test("the capital has a city wall all the way round it, with a 2-tile gate on each side", () => {
+  const ring = board.tiles.filter((t) => (t.x === 9 || t.x === 40 || t.y === 9 || t.y === 40) && t.x >= 9 && t.x <= 40 && t.y >= 9 && t.y <= 40);
+  assert.equal(ring.length, 4 * 31); // the ring round the 30 x 30 capital (32 x 32 on the outside)
+  assert.ok(ring.every((t) => t.terrain === "wall" || t.terrain === "gate"));
+  const gates = ring.filter((t) => t.terrain === "gate").map((t) => [t.x, t.y]);
+  assert.deepEqual(gates.sort(), [[24, 9], [24, 40], [25, 9], [25, 40], [40, 24], [40, 25], [9, 24], [9, 25]].sort());
+});
+
+test("the only ways out of the capital are through the gates", () => {
+  // Walk from the City Center over anything except walls and gates: you never get outside the wall.
+  const start = board.tileAt(24, 24);
+  const seen = new Set([start]);
+  const toVisit = [start];
+  while (toVisit.length > 0) {
+    for (const next of board.neighbours(toVisit.shift())) {
+      if (next.terrain === "wall" || next.terrain === "gate" || seen.has(next)) continue;
+      seen.add(next);
+      toVisit.push(next);
+    }
+  }
+  assert.ok([...seen].every((t) => t.x > 9 && t.x < 40 && t.y > 9 && t.y < 40));
+});
+
+test("every village is joined to the City Center by road, through a gate", () => {
   for (const v of board.villages) {
     const start = board.tileAt(v.x, v.y);
     assert.ok(roadConnects(start, (t) => t.building === "city_center"), `village ${v.seat}`);
@@ -100,6 +124,13 @@ test("a board must be between 5 x 5 and 50 x 50, with every row the same length"
   assert.match(problemsWithBoard({ name: "x", map: ["1234"] })[0], /between 5 x 5 and 50 x 50/);
   assert.match(problemsWithBoard({ name: "x", map: Array(51).fill(".".repeat(10)) })[0], /between 5 x 5 and 50 x 50/);
   assert.match(problemsWithBoard({ name: "x", map: [...SMALL.slice(0, 7), "33...44"] })[0], /same length/);
+});
+
+test("walls and gates are allowed tiles", () => {
+  const walled = SMALL.map((row, y) => (y === 1 ? "1#+...#2" : row));
+  assert.deepEqual(problemsWithBoard({ name: "x", map: walled }), []);
+  assert.equal(buildBoard(walled).tileAt(1, 1).terrain, "wall");
+  assert.equal(buildBoard(walled).tileAt(2, 1).terrain, "gate");
 });
 
 test("a board can only use known tiles", () => {
@@ -132,7 +163,7 @@ function tempFolder() {
 
 test("the Classic board is always there, first", () => {
   const folder = tempFolder();
-  assert.deepEqual(savedBoards.listBoards(folder), [{ id: "classic", name: "Classic", width: 48, height: 48 }]);
+  assert.deepEqual(savedBoards.listBoards(folder), [{ id: "classic", name: "Classic", width: 50, height: 50 }]);
   assert.equal(savedBoards.loadBoard(folder, "classic").map, CLASSIC.map);
 });
 
@@ -177,7 +208,7 @@ test("board ids can't reach outside the folder", () => {
 test("a game is played on the Classic board unless another is chosen", () => {
   const { game } = newGameInDraft();
   assert.equal(game.board.name, "Classic");
-  assert.equal(boardOf(game).width, 48);
+  assert.equal(boardOf(game).width, 50);
 });
 
 test("a game can be started on a chosen board", () => {

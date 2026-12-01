@@ -6,6 +6,8 @@ const TERRAIN: Record<string, BoardTile["terrain"]> = {
   ".": "wild",
   "~": "water",
   "=": "road",
+  "#": "wall",
+  "+": "gate",
   "1": "village",
   "2": "village",
   "3": "village",

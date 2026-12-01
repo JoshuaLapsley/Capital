@@ -3,7 +3,7 @@
 // Every tile is its own object, so the game can look one up, ask what's on it, and later put units on it:
 //   { x, y, terrain, building, village }
 //     x, y       where it is: x across (0 = left), y down (0 = top)
-//     terrain    "wild", "water", "road", "building" or "village"
+//     terrain    "wild", "water", "road", "wall", "gate", "building" or "village"
 //     building   for a building tile: the building's id, e.g. "city_center" (otherwise null)
 //     village    for a village tile: whose village it is, by seat (1 to 4) (otherwise null)
 //
@@ -14,7 +14,17 @@
 
 const { MAP, BUILDINGS } = require("../data/board");
 
-const TERRAIN = { ".": "wild", "~": "water", "=": "road", 1: "village", 2: "village", 3: "village", 4: "village" };
+const TERRAIN = {
+  ".": "wild",
+  "~": "water",
+  "=": "road",
+  "#": "wall",
+  "+": "gate",
+  1: "village",
+  2: "village",
+  3: "village",
+  4: "village",
+};
 
 /** The board you get if you don't choose one. */
 const CLASSIC = { name: "Classic", map: MAP };

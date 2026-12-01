@@ -17,6 +17,7 @@ export function PlayerList({ game, me, connected }: PlayerListProps) {
         <PlayerPanel
           key={player.id}
           player={player}
+          seat={index + 1}
           phase={game.phase}
           lastBattle={lastBattlePlace(game, player.id)}
           isMe={player.id === me.id}

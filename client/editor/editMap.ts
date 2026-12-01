@@ -1,6 +1,6 @@
 // Changing a board's map in the editor. Each function returns a new map (the old one isn't changed).
 // A map is a list of rows, one character per tile (see game/data/board.js):
-//   "." wild   "~" water   "=" road   "1"-"4" a player's village   " " not part of the board
+//   "." wild   "~" water   "=" road   "#" city wall   "+" gate   "1"-"4" a player's village   " " not part of the board
 //   a capital letter: a building (each one is a 4 x 4 block, and can only be on the board once)
 
 export type BoardMapRows = string[];

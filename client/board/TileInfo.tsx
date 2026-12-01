@@ -25,9 +25,13 @@ export function TileInfo({ tile, layout, players, boardName }: TileInfoProps) {
   );
 }
 
-/** What a tile is, in words: "Wild", "Water", "Road", a building's name, or "Alice's village". */
+/** What a tile is, in words: "Wild", "Road", "City wall", a building's name, or "Player 1's village (Alice)". */
 function describeTile(tile: BoardTile, layout: BoardLayout, players: PlayerView[]): string {
   if (tile.building) return layout.buildings.find((b) => b.id === tile.building)?.name ?? tile.building;
-  if (tile.village) return `${players[tile.village - 1]?.name ?? `Player ${tile.village}`}'s village`;
-  return { wild: "Wild", water: "Water", road: "Road", empty: "Not part of the board" }[tile.terrain as "wild" | "water" | "road" | "empty"];
+  if (tile.village) {
+    const owner = players[tile.village - 1];
+    return `Player ${tile.village}'s village${owner ? ` (${owner.name})` : ""}`;
+  }
+  const names = { wild: "Wild", water: "Water", road: "Road", wall: "City wall", gate: "Gate", empty: "Not part of the board" };
+  return names[tile.terrain as keyof typeof names];
 }

@@ -24,7 +24,7 @@ export interface YearCard {
 export interface BoardTile {
   x: number;
   y: number;
-  terrain: "wild" | "water" | "road" | "building" | "village" | "empty"; // "empty": not part of the board (only shown in the editor)
+  terrain: "wild" | "water" | "road" | "wall" | "gate" | "building" | "village" | "empty"; // "empty": not part of the board (only shown in the editor)
   building: string | null; // a building tile: the building's id, e.g. "city_center"
   village: number | null; // a village tile: whose village, by seat (1 to 4)
 }

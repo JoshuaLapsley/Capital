@@ -97,14 +97,20 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 .tile.terrain-road.dark { background: #b89050; }
 .tile.terrain-village.light { background: #d8c8a0; }
 .tile.terrain-village.dark { background: #c9b78a; }
+/* The city wall round the capital: stone. A gate is road with a stone frame. */
+.tile.terrain-wall.light { background: #857a70; box-shadow: inset 0 0 0 1px #5e554e; }
+.tile.terrain-wall.dark { background: #73685f; box-shadow: inset 0 0 0 1px #5e554e; }
+.tile.terrain-gate { background: #c4a060; box-shadow: inset 0 0 0 2px #5e554e; }
 .tile:hover { outline: 2px solid #fffdf7; outline-offset: -2px; position: relative; z-index: 1; }
 .tile.selected { outline: 2px solid #e9c46a; outline-offset: -1px; position: relative; z-index: 2; box-shadow: 0 0 6px 2px rgba(233,196,106,.8); }
 /* Names over buildings and villages; clicks go through to the tiles underneath */
 .area-label { pointer-events: none; z-index: 3; display: flex; align-items: center; justify-content: center; text-align: center;
   padding: 2px; line-height: 1.1; overflow: hidden; color: #f4efe4; font-weight: 700; font-size: clamp(8px, 1.1vw, 13px);
   text-shadow: 0 1px 2px rgba(0,0,0,.8); border: 1px solid rgba(233,196,106,.7); border-radius: 3px; }
-.area-label.area-village { overflow: visible; white-space: nowrap; color: #2b2116; text-shadow: none; font-size: clamp(7px, .9vw, 11px);
-  border-color: #2b2116; }
+/* Villages are small (2 x 2 on the Classic board), so their name is on two lines and can spill past the edge a little */
+.area-label.area-village { overflow: visible; white-space: pre; color: #2b2116; text-shadow: none; font-size: clamp(8px, .95vw, 11px);
+  line-height: 1.05; border-color: #2b2116; }
+.seat-tag { margin-left: auto; }
 
 /* Compact player panels in the left column, so all 4 players fit on screen */
 .sidebar .player { padding: 8px 10px; gap: 2px; }
@@ -177,4 +183,6 @@ header .header-button { margin-left: auto; }
 .swatch.tool-char-water { background: #2a6a96; }
 .swatch.tool-char-road { background: #c4a060; }
 .swatch.tool-char-empty { background: #fffdf7; }
+.swatch.tool-char-wall { background: #857a70; }
+.swatch.tool-char-gate { background: #c4a060; box-shadow: inset 0 0 0 3px #5e554e; }
 .swatch.tool-village { background: #d8c8a0; }

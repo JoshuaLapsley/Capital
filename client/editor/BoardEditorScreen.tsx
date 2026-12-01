@@ -119,7 +119,7 @@ export function BoardEditorScreen({ onClose }: { onClose: () => void }) {
       <div className="editor-body">
         <Palette legend={legend} tool={tool} onChoose={setTool} placed={placed} />
         <div className="editor-board">
-          <Board layout={layout} villageNames={[]} onTileDown={onTileDown} onTileEnter={onTileEnter} />
+          <Board layout={layout} onTileDown={onTileDown} onTileEnter={onTileEnter} />
         </div>
       </div>
     </main>
