@@ -12,6 +12,14 @@ export interface Card {
   image: string; // e.g. "Cards/0-4/Buggy.png"
 }
 
+/** A year card (from yearCards.json). One is face up each year, and its special condition changes the rules. */
+export interface YearCard {
+  number: number;
+  type: string; // "Duel", "Melee" or "Accord"
+  specialConditions: string; // the rule for this year, as written on the card
+  image: string; // e.g. "Cards/YearCards/year-card-7.png"
+}
+
 /** A building and the actions you can take there (from game/buildings.js). */
 export interface Building {
   id: string;
@@ -55,10 +63,15 @@ export interface GameView {
   year: number;
   turn: number;
   firstPlayer: number;
+  yearCard: number | null; // the year card face up this year (its number in yearCards.json), or null
+  yearCardDetails: YearCard | null; // that card's details, or null
+  yearCardsLeft: number; // how many year cards are still face down
   winner: string | null;
   draft: { round: number; pool: string[]; picksLeft: number[] } | null;
   buildingActionsLeft: Record<string, number>; // building id -> uses left this year
   supplies: Record<string, Record<string, number>>; // e.g. { stables: { colt: 5, mare: 3 } }: cards for sale, and how many are left
+  prices: Record<string, Record<string, number>>; // e.g. { stables: { colt: 3 } }: what each card for sale costs this year
+  actionCosts: Record<string, Record<string, Record<string, number>>>; // e.g. { city_center: { power: { coins: 10 } } }: what each building action costs this year
   pendingChoice: PendingChoice | null; // a card is waiting for a player to choose something
   trash: string[];
   log: string[];

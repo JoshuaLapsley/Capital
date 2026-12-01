@@ -4,18 +4,16 @@
 
 import type { PlayerView, Send } from "../types";
 import { CardView } from "../cards/CardView";
-import { useCards } from "../cards/CardLibrary";
 
 interface BuyCardPromptProps {
   prompt: string;
   stock: Record<string, number>; // card id -> how many are left
+  prices: Record<string, number>; // card id -> what it costs this year (from the server; a year card can change it)
   me: PlayerView;
   send: Send;
 }
 
-export function BuyCardPrompt({ prompt, stock, me, send }: BuyCardPromptProps) {
-  const { getCard } = useCards();
-
+export function BuyCardPrompt({ prompt, stock, prices, me, send }: BuyCardPromptProps) {
   return (
     <div className="choice mine buy">
       <div className="row">
@@ -28,7 +26,7 @@ export function BuyCardPrompt({ prompt, stock, me, send }: BuyCardPromptProps) {
 
       <div className="cards">
         {Object.entries(stock).map(([cardId, left]) => {
-          const cost = getCard(cardId)?.cost ?? 0;
+          const cost = prices[cardId] ?? 0;
           const canBuy = left > 0 && cost <= me.coins;
           return (
             <div key={cardId} className="for-sale">

@@ -18,8 +18,12 @@ function createGame() {
       "year 5-8": [],
       "year 9+": [],
     },
+    yearCardDeck: [], // the year cards still to come (their numbers), shuffled; see yearCards.js
+    yearCard: null, // the year card face up this year (its number); its special condition applies all year
     draft: null, // during the draft: { round, pool (the cards out), picksLeft (who picks next, in order) }
+    buildingActionsThisYear: {}, // how many actions each building started the year with (a year card can change it)
     buildingActionsLeft: {}, // e.g. { city_center: 2, bank: 1, ... }; refilled at the start of each year
+    eachPlayer: null, // while every player is doing something in turn at the start of a year (see eachPlayer.js)
     pendingChoice: null, // when a card asks a player to choose something; nothing else happens until they do
     supplies: {}, // face-up stocks to buy from, e.g. { stables: { colt: 5, mare: 3, ... } }
     trash: [], // cards removed from the game

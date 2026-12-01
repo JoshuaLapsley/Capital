@@ -17,11 +17,12 @@ export function App() {
   const { game, cards, buildings, me, connected, canUndo, error, online, send } = useGame();
 
   if (!online || !game) return <ConnectingScreen />;
+  const atTable = !!me && game.phase !== "lobby"; // the table uses the whole screen, so no title there
 
   return (
     <CardLibrary cards={cards}>
       <main>
-        <Header inGame={!!me && game.phase !== "lobby"} canUndo={canUndo} send={send} />
+        {!atTable && <Header />}
         {error && <p className="error">{error}</p>}
 
         {!me ? (
@@ -29,7 +30,7 @@ export function App() {
         ) : game.phase === "lobby" ? (
           <LobbyScreen game={game} me={me} connected={connected} send={send} />
         ) : (
-          <TableScreen game={game} me={me} buildings={buildings} connected={connected} send={send} />
+          <TableScreen game={game} me={me} buildings={buildings} connected={connected} canUndo={canUndo} send={send} />
         )}
       </main>
     </CardLibrary>

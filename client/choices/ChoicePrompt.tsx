@@ -38,7 +38,15 @@ export function ChoicePrompt({ game, me, send }: ChoicePromptProps) {
       return <ExchangePrompt prompt={choice.prompt} details={choice.details as ExchangeDetails} send={send} />;
     case "buyCard": {
       const from = (choice.details as BuyCardDetails).from;
-      return <BuyCardPrompt prompt={choice.prompt} stock={game.supplies[from] ?? {}} me={me} send={send} />;
+      return (
+        <BuyCardPrompt
+          prompt={choice.prompt}
+          stock={game.supplies[from] ?? {}}
+          prices={game.prices[from] ?? {}}
+          me={me}
+          send={send}
+        />
+      );
     }
     case "gainFromTrash":
       return <GainFromTrashPrompt prompt={choice.prompt} trash={game.trash} send={send} />;

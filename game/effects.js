@@ -11,6 +11,8 @@
 
 const { drawCards, getCard } = require("./decks");
 const { log } = require("./state");
+const { priceOf } = require("./prices");
+const { runYearHook } = require("./yearConditions");
 
 const DONE = "done";
 const FAILED = "failed";
@@ -22,7 +24,9 @@ const WAITING = "waiting";
  * `info` holds extra details some effects need:
  *   cardId, cardName   the card whose effects these are (for "trashThis")
  *   inDraft            true while drafting (for "ifGainedInDraft")
- *   whenFinished       what happens once all the effects are done, e.g. "endTurn"
+ *   whenFinished       what happens once all the effects are done:
+ *                        "endTurn"        the turn moves on (playing a card, using a building)
+ *                        "askNextPlayer"  the next player does the same steps (see eachPlayer.js)
  *
  * If a step has to wait for a choice, the steps after it are saved in game.pendingChoice.after,
  * so they can carry on once the player has chosen (see choices.js).
@@ -48,7 +52,7 @@ function runEffect(game, player, effect, info) {
 
     case "pay":
       if (player[effect.resource] < effect.amount) return FAILED; // can't afford it
-      player[effect.resource] -= effect.amount;
+      spend(game, player, effect.resource, effect.amount);
       return DONE;
 
     case "draw":
@@ -234,7 +238,7 @@ function removeOneCard(player, cardId) {
 /** The cards in a stock (e.g. "stables") that are still in stock and that the player can afford. */
 function cardsYouCanBuy(game, player, from) {
   const supply = game.supplies[from] || {};
-  return Object.keys(supply).filter((cardId) => supply[cardId] > 0 && getCard(cardId).cost <= player.coins);
+  return Object.keys(supply).filter((cardId) => supply[cardId] > 0 && priceOf(game, from, cardId) <= player.coins);
 }
 
 /** Count things for "forEach" effects. */
@@ -249,4 +253,14 @@ function count(game, player, what) {
   }
 }
 
-module.exports = { runEffects, cardsYouCanBuy, DONE, FAILED, WAITING };
+/**
+ * Take `amount` of a resource (e.g. "coins") from a player. Every kind of spending goes through here:
+ * "pay" steps, buying a card, and exchanging at the Bakery. (So a year card that reacts to spending,
+ * like year card 19, sees all of it.) Spending nothing doesn't count.
+ */
+function spend(game, player, resource, amount) {
+  player[resource] -= amount;
+  if (amount > 0) runYearHook(game, "whenSpending", player, resource, amount);
+}
+
+module.exports = { runEffects, spend, cardsYouCanBuy, DONE, FAILED, WAITING };

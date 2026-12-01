@@ -10,14 +10,18 @@ const { runEffects, cardsYouCanBuy, WAITING } = require("./effects");
 const { endYear } = require("./years");
 const { startDraft, dealRandomCards } = require("./draft");
 const buildings = require("./buildings");
+const { buildYearCardDeck } = require("./yearCards");
+const { runYearHook } = require("./yearConditions");
+const { actionStepsThisYear } = require("./prices");
 
 // ---------- Starting the game ----------
 
 /**
  * Start the game. Normally the opening draft comes first.
  * With { randomCards: true }, each player gets 4 random Year 0-4 cards instead, and year 0 starts straight away.
+ * With { yearCards: false }, no year cards are flipped, so every year has the normal rules.
  */
-function startGame(game, { randomCards = false } = {}) {
+function startGame(game, { randomCards = false, yearCards = true } = {}) {
   if (game.phase !== "lobby") return "The game has already started.";
   if (game.players.length !== settings.players) return `The game needs exactly ${settings.players} players.`;
 
@@ -25,6 +29,9 @@ function startGame(game, { randomCards = false } = {}) {
   for (const deckName of Object.keys(game.yearDecks)) {
     game.yearDecks[deckName] = shuffle(buildDeck(deckName));
   }
+
+  // Shuffle the year cards. One is flipped at the start of each year (see yearCards.js).
+  game.yearCardDeck = yearCards ? buildYearCardDeck() : null;
 
   // Fill the Stables (5 of each horse) and the Bank (4 of each investment).
   // The Market is dealt when year 0 begins (see market.js).
@@ -85,6 +92,7 @@ function playCard(game, playerId, handIndex) {
   player.hand.splice(handIndex, 1);
   player.inPlay.push(cardId);
   log(game, `${player.name} played ${card.name}: ${card.whenPlayed.text}`);
+  runYearHook(game, "whenPlayingActionCard", player, cardId);
   const result = runEffects(game, player, card.whenPlayed.effects, {
     cardId,
     cardName: card.name,
@@ -130,13 +138,17 @@ function useBuilding(game, playerId, buildingId, actionId) {
   const action = building.actions.find((a) => a.id === actionId);
   if (!action) return `${building.name} doesn't have that action.`;
   if (game.buildingActionsLeft[building.id] <= 0) return `${building.name} has no actions left this year.`;
-  const reason = whyYouCant(game, player, action.effects);
+  const yearCardSaysNo = runYearHook(game, "whyYouCantUseBuilding", player, building.id, action.id);
+  if (yearCardSaysNo) return yearCardSaysNo;
+  const steps = actionStepsThisYear(game, building.id, action); // the year card can change what it costs
+  const reason = whyYouCant(game, player, steps);
   if (reason) return reason;
 
   // Use up one of the building's actions for this year, then do what the action says.
   game.buildingActionsLeft[building.id]--;
   log(game, `${player.name} used ${building.name}: ${action.label.replace(/\.$/, "")}.`); // (labels may already end with a full stop)
-  const result = runEffects(game, player, action.effects, { whenFinished: "endTurn" });
+  runYearHook(game, "whenUsingBuilding", player, building.id, action.id);
+  const result = runEffects(game, player, steps, { whenFinished: "endTurn" });
 
   if (result === WAITING) return null; // a choice came up; choices.js finishes the turn
   finishTurn(game);

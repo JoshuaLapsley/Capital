@@ -8,7 +8,6 @@
 // The Market is kept in game.supplies.market, the same way as the Stables: card id -> how many are out.
 // (So two Pickaxes in the Market look like { pickaxe: 2 }.)
 
-const settings = require("./settings");
 const { log } = require("./state");
 const { shuffle } = require("./decks");
 
@@ -46,7 +45,9 @@ function updateMarketForNewYear(game) {
     fillMarket(game);
     return;
   }
-  const unusedLastYear = game.buildingActionsLeft.market === settings.buildingActionsPerYear;
+  // Nothing used = it still has as many actions left as it started last year with.
+  // (Not always 2: a year card can change it, e.g. year card 3 gives the Market 3.)
+  const unusedLastYear = game.buildingActionsLeft.market === game.buildingActionsThisYear.market;
   if (unusedLastYear) {
     redealMarket(game);
     log(game, "Nobody used the Market last year, so it was shuffled away and 5 new cards were dealt.");

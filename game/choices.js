@@ -12,9 +12,11 @@
 
 const { log } = require("./state");
 const { getCard } = require("./decks");
-const { runEffects, WAITING } = require("./effects");
+const { runEffects, spend, WAITING } = require("./effects");
 const { finishTurn } = require("./turns");
 const { afterPurchase } = require("./market");
+const { priceOf } = require("./prices");
+const { askNextPlayer } = require("./eachPlayer");
 
 /**
  * A player answers the pending choice. `answer` depends on the kind of choice:
@@ -57,9 +59,9 @@ function answerChoice(game, playerId, answer) {
       const amount = answer.amount;
       if (!Number.isInteger(amount) || amount < min) return `Choose at least ${min}.`;
       if (amount > player[give]) return `You only have ${player[give]} ${give}.`;
-      player[give] -= amount;
       player[get] += amount * rate;
       log(game, `${player.name} spent ${amount} ${give} for ${amount * rate} ${get}.`);
+      spend(game, player, give, amount); // after the log line, so a year card's bonus is written after it
       stepsNext = choice.after;
       break;
     }
@@ -75,12 +77,13 @@ function answerChoice(game, playerId, answer) {
       if (!supply || !(cardId in supply)) return "That card isn't for sale here.";
       if (supply[cardId] <= 0) return "There are none of those left.";
       const card = getCard(cardId);
-      if (player.coins < card.cost) return `${card.name} costs ${card.cost} coins.`;
+      const price = priceOf(game, choice.details.from, cardId); // the year card can change it
+      if (player.coins < price) return `${card.name} costs ${price} coins.`;
 
-      player.coins -= card.cost;
       supply[cardId]--; // one fewer left in the stock
       player.discard.push(cardId); // bought cards go into your discard pile
-      log(game, `${player.name} bought ${card.name} for ${card.cost} coins.`);
+      log(game, `${player.name} bought ${card.name} for ${price} coins.`);
+      spend(game, player, "coins", price); // after the log line, so a year card's bonus is written after it
       afterPurchase(game, choice.details.from); // the Market deals a replacement
 
       // Buying counts as gaining the card, so its "When gained" effect happens next, then anything left over.
@@ -126,6 +129,7 @@ function answerChoice(game, playerId, answer) {
 
   // 4: everything is done.
   if (choice.info.whenFinished === "endTurn") finishTurn(game);
+  if (choice.info.whenFinished === "askNextPlayer") askNextPlayer(game); // e.g. year card 7 (see eachPlayer.js)
   return null;
 }
 

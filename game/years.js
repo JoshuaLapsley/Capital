@@ -6,16 +6,23 @@ const { log } = require("./state");
 const { drawCards, getCard } = require("./decks");
 const buildings = require("./buildings");
 const { updateMarketForNewYear } = require("./market");
+const { flipYearCard } = require("./yearCards");
+const { runYearHook } = require("./yearConditions");
+const { eachPlayerInTurn } = require("./eachPlayer");
 
 /**
- * Start of a year: the Market is dealt (or redealt if nobody used it), every building's actions are refilled,
- * and everyone clears their cards and draws a new hand.
+ * Start of a year: a new year card is flipped, the Market is dealt (or redealt if nobody used it),
+ * every building's actions are refilled, everyone clears their cards and draws a new hand,
+ * and then the year card's start-of-year condition happens.
  */
 function beginYear(game) {
   game.phase = "playing";
+  flipYearCard(game); // first, so this year's card can change how many actions each building gets
   updateMarketForNewYear(game); // must come before the actions are refilled
   for (const building of buildings) {
-    game.buildingActionsLeft[building.id] = settings.buildingActionsPerYear;
+    const actions = runYearHook(game, "actionsPerYear", building.id) ?? settings.buildingActionsPerYear;
+    game.buildingActionsThisYear[building.id] = actions;
+    game.buildingActionsLeft[building.id] = actions;
   }
   for (const player of game.players) {
     player.discard.push(...player.hand, ...player.inPlay, ...player.setAside);
@@ -27,10 +34,19 @@ function beginYear(game) {
   }
   game.turn = game.firstPlayer;
   log(game, `Year ${game.year} begins. ${game.players[game.turn].name} goes first.`);
+  runYearHook(game, "atStartOfYear");
+
+  // Some year cards have every player do something in turn, e.g. year card 7: "you may trash a card".
+  const stepsForEachPlayer = runYearHook(game, "eachPlayerAtStartOfYear");
+  if (stepsForEachPlayer) eachPlayerInTurn(game, stepsForEachPlayer);
 }
 
-/** End of a year: coins go onto investments, then it's the next year, and the next player goes first. */
+/**
+ * End of a year: the year card's end-of-year condition happens, coins go onto investments,
+ * then it's the next year, and the next player goes first.
+ */
 function endYear(game) {
+  runYearHook(game, "atEndOfYear");
   payInvestments(game);
   game.year++;
   game.firstPlayer = (game.firstPlayer + 1) % game.players.length;

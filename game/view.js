@@ -5,6 +5,9 @@
 //   - nobody sees the order of any deck, only how many cards are in it
 // Everything else (coins, food, power, discard piles, cards in play, the draft) is public.
 
+const { allPrices, allActionCosts } = require("./prices");
+const { currentYearCard } = require("./yearCards");
+
 /** The game as `viewerId` is allowed to see it. Pass null for someone who isn't playing. */
 function viewFor(game, viewerId) {
   return {
@@ -12,10 +15,15 @@ function viewFor(game, viewerId) {
     year: game.year,
     turn: game.turn,
     firstPlayer: game.firstPlayer,
+    yearCard: game.yearCard, // the year card face up this year (its number), or null
+    yearCardDetails: currentYearCard(game), // that card's details from yearCards.json (picture, special condition...), or null
+    yearCardsLeft: game.yearCardDeck ? game.yearCardDeck.length : 0, // how many year cards are still face down
     winner: game.winner,
     draft: game.draft,
     buildingActionsLeft: game.buildingActionsLeft,
     supplies: game.supplies,
+    prices: allPrices(game), // what each card for sale costs this year (a year card can change it)
+    actionCosts: allActionCosts(game), // what each building action costs this year (a year card can change it)
     // Who has to choose something, and what. (The card's remaining steps stay on the server.)
     pendingChoice: game.pendingChoice && {
       playerId: game.pendingChoice.playerId,

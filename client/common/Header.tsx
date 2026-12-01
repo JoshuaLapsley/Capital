@@ -1,29 +1,11 @@
-// The title bar at the top of every screen. Once a game has started it has:
-//   Undo      - go back to how the game was before the last action (anyone can press it)
-//   New game  - start again with the same players
+// The title at the top of the screens before the game starts (joining and the lobby).
+// Once the game has started, the table uses the whole screen instead, and its Undo and
+// New game buttons are in the top right corner (see GameControls).
 
-import type { Send } from "../types";
-
-interface HeaderProps {
-  inGame: boolean; // show the game buttons?
-  canUndo: boolean; // is there anything to undo?
-  send: Send;
-}
-
-export function Header({ inGame, canUndo, send }: HeaderProps) {
+export function Header() {
   return (
     <header>
       <h1>Capital</h1>
-      {inGame && (
-        <div className="header-buttons">
-          <button className="quiet" onClick={() => send({ type: "undo" })} disabled={!canUndo}>
-            ↶ Undo
-          </button>
-          <button className="quiet" onClick={() => send({ type: "reset" })}>
-            New game
-          </button>
-        </div>
-      )}
     </header>
   );
 }
