@@ -1,6 +1,6 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, sans-serif; background: #f4efe4; color: #2b2116; }
-main { max-width: 1400px; margin: 0 auto; padding: 16px; }
+main { max-width: 1800px; margin: 0 auto; padding: 16px; }
 main.center { padding-top: 40vh; text-align: center; }
 header { display: flex; align-items: center; gap: 16px; }
 h1 { margin: 0 0 12px; }
@@ -21,14 +21,25 @@ input, select { font: inherit; padding: 8px; border: 1px solid #c9b98f; border-r
 .tag { font-size: 12px; background: #e2d8c3; padding: 1px 6px; border-radius: 4px; }
 
 /* Table */
-/* The table: players down the left, everything else on the right */
-.table { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 16px; align-items: start; padding-bottom: 250px; } /* bottom space for the hand */
+/* The table: players down the left, the tabs in the middle, the year card and decks on the right.
+   The bottom is kept clear for the hand (less when it's hidden). */
+.table { display: grid; grid-template-columns: 370px minmax(0, 1fr) 250px; gap: 16px; align-items: start; padding-bottom: 210px; }
+.table.hand-hidden { padding-bottom: 50px; }
 .table-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-/* The players column stays in view while the rest scrolls (it stops above the hand at the bottom). */
-.sidebar { position: sticky; top: 16px; max-height: calc(100vh - 260px); overflow-y: auto; }
+/* The side columns stay in view while the middle scrolls (they stop above the hand at the bottom). */
+.sidebar, .year-column { position: sticky; top: 16px; max-height: calc(100vh - 220px); overflow-y: auto; }
+.table.hand-hidden .sidebar, .table.hand-hidden .year-column { max-height: calc(100vh - 60px); }
+@media (max-width: 1300px) {
+  /* Not enough room for three columns: the year card and decks go along the top of the middle. */
+  .table { grid-template-columns: 320px minmax(0, 1fr); }
+  .sidebar { grid-row: 1 / span 2; }
+  .year-column { grid-column: 2; grid-row: 1; position: static; flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+  .year-column .year-card-large { width: 150px; }
+  .table-main { grid-column: 2; grid-row: 2; }
+}
 @media (max-width: 900px) {
   .table { grid-template-columns: 1fr; }
-  .sidebar { position: static; max-height: none; }
+  .sidebar, .year-column, .table-main { grid-column: 1; grid-row: auto; position: static; max-height: none; }
 }
 .status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .badge { background: #2b2116; color: #e9c46a; padding: 4px 10px; border-radius: 4px; font-size: 13px; font-weight: 600; }
@@ -36,7 +47,7 @@ input, select { font: inherit; padding: 8px; border: 1px solid #c9b98f; border-r
 .players { display: flex; flex-direction: column; gap: 10px; }
 .player { display: flex; flex-direction: column; gap: 4px; }
 .player.active { border-color: #e9c46a; box-shadow: 0 0 0 2px #e9c46a; }
-.log { margin: 0; padding-left: 18px; font-size: 13px; max-height: 200px; overflow-y: auto; }
+.log { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; max-height: calc(100vh - 330px); overflow-y: auto; }
 
 /* Cards (images are 2:3) */
 .cards { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -53,13 +64,38 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 .preview { position: fixed; right: 20px; top: 50%; transform: translateY(-50%); width: 300px; pointer-events: none; z-index: 20; }
 .preview img { width: 100%; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
 
-/* Your hand, fixed to the bottom of the screen */
-.hand { position: fixed; left: 0; right: 0; bottom: 0; background: #2b2116; color: #f4efe4; padding: 10px 16px 14px; display: flex; gap: 16px; align-items: flex-end; z-index: 10; }
+/* Your hand, fixed to the bottom of the screen, with a "Hide hand" tab sticking up from its top edge.
+   Hidden, the hand has no height, so only the tab shows at the bottom of the screen. */
+.hand { position: fixed; left: 0; right: 0; bottom: 0; background: #2b2116; color: #f4efe4; padding: 8px 16px 10px; z-index: 10; }
+.hand.hidden { padding: 0; }
+.hand-toggle { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); background: #2b2116; color: #e9c46a;
+  border-radius: 10px 10px 0 0; padding: 6px 22px 5px; font-size: 13px; font-weight: 600; box-shadow: 0 -3px 8px rgba(0,0,0,.15); }
+.hand-toggle:hover { color: #fffdf7; }
+.hand-toggle.attention { background: #e9c46a; color: #2b2116; animation: pulse 1.2s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 -2px 16px 4px rgba(233,196,106,.8); } }
+.hand-body { display: flex; gap: 16px; align-items: flex-end; }
 .hand-info { display: flex; flex-direction: column; gap: 8px; min-width: 150px; }
 .hand-info button { background: #e9c46a; color: #2b2116; font-weight: 600; }
 .hand .cards { flex-wrap: nowrap; overflow-x: auto; padding-top: 10px; }
-.hand .muted { color: #c9b98f; }
-@media (max-width: 700px) { .hand { flex-direction: column; align-items: stretch; } .preview { width: 200px; } }
+.hand .card { width: 86px; }
+.hand .muted, .hand .pile-label { color: #c9b98f; }
+@media (max-width: 700px) { .hand-body { flex-direction: column; align-items: stretch; } .preview { width: 200px; } }
+
+/* Piles of cards (decks, discard piles, hands...): a stack of card backs, with how many on top.
+   The back is a plain placeholder for now: to use a picture, give .card-back a background image. */
+.piles { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.pile { display: flex; flex-direction: column; align-items: center; gap: 4px; --pile-width: 64px; }
+.pile.small { --pile-width: 46px; }
+.pile.large { --pile-width: 90px; }
+.pile-stack { position: relative; width: var(--pile-width); aspect-ratio: 2 / 3; }
+.pile-stack > .card-back, .pile-stack > .card, .pile-stack > .pile-empty { width: 100%; height: 100%; }
+.card-back { border-radius: 5px; background: #4d3b2d; box-shadow: inset 0 0 0 3px #6b5440; }
+.pile-stack.stacked > .card { box-shadow: 2px 2px 0 #fffdf7, 3px 3px 0 #6b5440, 5px 5px 0 #fffdf7, 6px 6px 0 #6b5440; }
+.pile-stack.stacked > .card-back { box-shadow: inset 0 0 0 3px #6b5440, 2px 2px 0 #fffdf7, 3px 3px 0 #6b5440, 5px 5px 0 #fffdf7, 6px 6px 0 #6b5440; }
+.pile-empty { border: 2px dashed #c9b98f; border-radius: 5px; }
+.pile-count { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); min-width: 1.8em; padding: 1px 6px; border-radius: 999px;
+  background: rgba(43,33,22,.85); color: #fffdf7; font-weight: 800; font-size: calc(var(--pile-width) * .3); text-align: center; pointer-events: none; }
+.pile-label { font-size: 11px; color: #7a6a52; }
 
 /* A card asking a player to choose something */
 .choice { padding: 10px 14px; border-radius: 8px; background: #efe6d2; color: #5a4a32; }
@@ -87,7 +123,11 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 /* The board: a square grid, one square per tile (see client/board/).
    Its classes start with tile-/terrain-/area- so they don't mix with the Buildings tab's .building panels. */
 .board-tab { display: flex; flex-direction: column; gap: 8px; }
-.board { display: grid; width: 100%; max-width: 860px; aspect-ratio: 1; margin: 0 auto; }
+.board { display: grid; width: 100%; max-width: 860px; aspect-ratio: 1; margin: 0 auto; container-type: inline-size; }
+/* In the game, the whole board fits on the screen: as wide as the space allows, but never taller than the window
+   (minus the bar, tabs and hand above and below it). */
+.board-tab .board { max-width: none; width: min(100%, max(320px, calc(100vh - 440px))); }
+.table.hand-hidden .board-tab .board { width: min(100%, max(320px, calc(100vh - 260px))); }
 .tile { cursor: pointer; }
 .tile.terrain-wild.light { background: #4e8533; }
 .tile.terrain-wild.dark { background: #3d6b28; }
@@ -105,18 +145,23 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 .tile.selected { outline: 2px solid #e9c46a; outline-offset: -1px; position: relative; z-index: 2; box-shadow: 0 0 6px 2px rgba(233,196,106,.8); }
 /* Names over buildings and villages; clicks go through to the tiles underneath */
 .area-label { pointer-events: none; z-index: 3; display: flex; align-items: center; justify-content: center; text-align: center;
-  padding: 2px; line-height: 1.1; overflow: hidden; color: #f4efe4; font-weight: 700; font-size: clamp(8px, 1.1vw, 13px);
+  padding: 2px; line-height: 1.1; overflow: visible; white-space: nowrap; color: #f4efe4; font-weight: 700; font-size: clamp(7px, 1.65cqw, 14px);
   text-shadow: 0 1px 2px rgba(0,0,0,.8); border: 1px solid rgba(233,196,106,.7); border-radius: 3px; }
 /* Villages are small (2 x 2 on the Classic board), so their name is on two lines and can spill past the edge a little */
-.area-label.area-village { overflow: visible; white-space: pre; color: #2b2116; text-shadow: none; font-size: clamp(8px, .95vw, 11px);
+.area-label.area-village { overflow: visible; white-space: pre; color: #2b2116; text-shadow: none; font-size: clamp(7px, 1.4cqw, 11px);
   line-height: 1.05; border-color: #2b2116; }
 .seat-tag { margin-left: auto; }
 
-/* Compact player panels in the left column, so all 4 players fit on screen */
-.sidebar .player { padding: 8px 10px; gap: 2px; }
-.sidebar .player .muted { font-size: 13px; }
-.sidebar .player .cards.small { gap: 4px; }
-.sidebar .card.thumb { width: 30px; }
+/* The player boxes in the left column: big and easy to read */
+.sidebar .players { gap: 12px; }
+.sidebar .player { padding: 12px 14px; gap: 8px; font-size: 15px; }
+.sidebar .player strong { font-size: 17px; }
+.sidebar .player .resources { font-size: 18px; font-weight: 600; }
+.sidebar .player .muted.small { font-size: 12px; }
+.sidebar .player .cards.small { gap: 5px; }
+.sidebar .card.thumb { width: 40px; }
+.player-cards { display: flex; gap: 14px; align-items: flex-start; }
+.player-cards .in-play { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 
 /* Cards for sale (e.g. the Stables) */
 .supply { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -126,18 +171,16 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 .for-sale { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .for-sale .small { font-weight: 600; }
 
-/* The top of the table: status on the left, then this year's card, then Undo / New game on the far right */
-.top-bar { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.top-bar .status { flex: 1; }
-.game-controls { margin-left: auto; display: flex; gap: 4px; align-self: flex-start; }
+/* Undo / New game: small, in the top left corner, above the players */
+.game-controls { display: flex; gap: 4px; margin-bottom: 10px; }
 .game-controls button { font-size: 11px; padding: 3px 8px; border-radius: 4px; }
 
-/* This year's year card: a small picture and its special condition */
-.year-card { display: flex; align-items: center; gap: 10px; max-width: 420px; background: #2b2116; color: #f4efe4; padding: 6px 12px 6px 6px; border-radius: 8px; }
-.year-card-picture { width: 46px; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 4px; box-shadow: 0 2px 5px rgba(0,0,0,.4); cursor: zoom-in; }
-.year-card-text { display: flex; flex-direction: column; gap: 2px; }
-.year-card .muted { color: #e9c46a; }
-.year-card-rule { font-size: 13px; line-height: 1.3; }
+/* The right-hand column: this year's card, large, then the year cards and decks still to come */
+.year-column { display: flex; flex-direction: column; gap: 16px; align-items: center; }
+.year-card-large { display: block; width: 100%; border-radius: 12px; box-shadow: 0 6px 16px rgba(0,0,0,.35); cursor: zoom-in; }
+.year-card-large.empty { aspect-ratio: 2 / 3; display: flex; align-items: center; justify-content: center; padding: 16px; text-align: center;
+  border: 2px dashed #c9b98f; box-shadow: none; color: #7a6a52; font-size: 13px; cursor: default; }
+.year-column .piles { justify-content: center; }
 
 /* View trash: a panel that opens below the button */
 .trash-viewer { position: relative; }
@@ -150,7 +193,7 @@ button.card:not(:disabled):hover img { box-shadow: 0 0 0 3px #e9c46a, 0 6px 14px
 .coins-on-card { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); background: #2b2116; color: #e9c46a;
   font-weight: 700; font-size: 14px; padding: 2px 8px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.4); pointer-events: none; white-space: nowrap; }
 .investment.thumb .coins-on-card { font-size: 11px; padding: 1px 4px; }
-.sidebar .investment.thumb .card.thumb { width: 44px; }
+.sidebar .investment.thumb .card.thumb { width: 52px; }
 
 /* "View trash" on a building (the Midden): the panel opens under the button */
 .building .trash-viewer > button { font-size: 13px; padding: 6px 10px; width: 100%; }

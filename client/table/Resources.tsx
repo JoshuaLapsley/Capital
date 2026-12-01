@@ -9,7 +9,7 @@ interface ResourcesProps {
 
 export function Resources({ coins, food, power, strength }: ResourcesProps) {
   return (
-    <div>
+    <div className="resources">
       🪙 {coins} · 🍞 {food} · ⚡ {power} · ⚔️ {strength}
     </div>
   );

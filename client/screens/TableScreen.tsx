@@ -1,25 +1,24 @@
 // The game table, used for the draft, the years of play, and the end of the game.
 //
 // Layout:
-//   ┌────────────┬──────────────────────────────────────────────────────┐
-//   │ PlayerList │ StatusBar               YearCardTile    GameControls │
-//   │ (always    │ DraftPool / ChoicePrompt                             │  (only when there's a draft or a choice)
-//   │  there)    │ Tabs: Buildings | Board                              │
-//   │            │ the open tab                                         │
-//   │            │ GameLog                                              │
-//   └────────────┴──────────────────────────────────────────────────────┘
-//   HandDock: your hand, fixed to the bottom of the screen
+//   ┌──────────────┬───────────────────────────────┬──────────────┐
+//   │ GameControls │ StatusBar                     │ YearColumn:  │
+//   │ PlayerList   │ DraftPool / ChoicePrompt      │  year card,  │  (only when there's a draft or a choice)
+//   │ (the players,│ Tabs: Buildings | Board | Log │  year cards  │
+//   │  big)        │ the open tab                  │  and decks   │
+//   └──────────────┴───────────────────────────────┴──────────────┘
+//   HandDock: your hand, fixed to the bottom of the screen (with a tab to hide it)
 //
 // The parts:
-//   PlayerList   - every player's resources and cards, down the left side
-//   StatusBar    - the year, whose turn it is, and the deck sizes
-//   YearCardTile - this year's year card and its special condition
-//   GameControls - the small Undo and New game buttons, in the top right corner
+//   GameControls - the small Undo and New game buttons, in the top left corner
+//   PlayerList   - every player's resources and card piles, down the left side
+//   StatusBar    - the year, and whose turn it is
 //   DraftPool    - the cards out to pick from (only during the draft)
 //   ChoicePrompt - the question, when a card or building asks a player to choose something
 //   BuildingList - the "Buildings" tab: the buildings and their actions
-//   BoardTab     - the "Board" tab: the board, tile by tile
-//   GameLog      - what's happened so far
+//   BoardTab     - the "Board" tab: the board, tile by tile (sized to fit the screen)
+//   GameLog      - the "Log" tab: what's happened so far
+//   YearColumn   - this year's year card (large), and the year cards and decks still to come
 //   HandDock     - your hand
 
 import { useState } from "react";
@@ -27,7 +26,6 @@ import type { Building, GameView, PlayerView, Send } from "../types";
 import { isMyTurn } from "../gameHelpers";
 import { Tabs } from "../common/Tabs";
 import { StatusBar } from "../table/StatusBar";
-import { YearCardTile } from "../table/YearCardTile";
 import { GameControls } from "../common/GameControls";
 import { DraftPool } from "../table/DraftPool";
 import { ChoicePrompt } from "../choices/ChoicePrompt";
@@ -35,12 +33,16 @@ import { PlayerList } from "../table/PlayerList";
 import { BuildingList } from "../table/BuildingList";
 import { BoardTab } from "../table/BoardTab";
 import { GameLog } from "../table/GameLog";
+import { YearColumn } from "../table/YearColumn";
 import { HandDock } from "../table/HandDock";
 
 const TABS = [
   { id: "buildings", label: "Buildings" },
   { id: "board", label: "Board" },
+  { id: "log", label: "Log" },
 ];
+
+const HAND_HIDDEN_KEY = "capital.handHidden"; // remembered in this browser, so it stays the way you left it
 
 interface TableScreenProps {
   game: GameView;
@@ -54,30 +56,50 @@ interface TableScreenProps {
 export function TableScreen({ game, me, buildings, connected, canUndo, send }: TableScreenProps) {
   const myTurn = isMyTurn(game, me);
   const [tab, setTab] = useState("buildings"); // which tab is open
+  const [handHidden, setHandHidden] = useState(() => readSetting(HAND_HIDDEN_KEY) === "yes");
+
+  function toggleHand() {
+    setHandHidden(!handHidden);
+    saveSetting(HAND_HIDDEN_KEY, handHidden ? "no" : "yes");
+  }
 
   return (
-    <div className="table">
+    <div className={`table ${handHidden ? "hand-hidden" : ""}`}>
       <aside className="sidebar">
+        <GameControls canUndo={canUndo} send={send} />
         <PlayerList game={game} me={me} connected={connected} />
       </aside>
 
       <div className="table-main">
-        <div className="top-bar">
-          <StatusBar game={game} me={me} />
-          <YearCardTile card={game.yearCardDetails} />
-          <GameControls canUndo={canUndo} send={send} />
-        </div>
+        <StatusBar game={game} me={me} />
         {game.phase === "draft" && <DraftPool game={game} myPick={myTurn} send={send} />}
         <ChoicePrompt game={game} me={me} send={send} />
 
         <Tabs tabs={TABS} current={tab} onChange={setTab} />
         {tab === "buildings" && <BuildingList game={game} me={me} buildings={buildings} myTurn={myTurn} send={send} />}
         {tab === "board" && <BoardTab board={game.board} players={game.players} />}
-
-        <GameLog lines={game.log} />
+        {tab === "log" && <GameLog lines={game.log} />}
       </div>
 
-      <HandDock game={game} me={me} myTurn={myTurn} send={send} />
+      <YearColumn game={game} />
+
+      <HandDock game={game} me={me} myTurn={myTurn} hidden={handHidden} onToggle={toggleHand} send={send} />
     </div>
   );
+}
+
+// Browser storage can be switched off (e.g. in a private window), so these never fail.
+function readSetting(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function saveSetting(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // not remembered; that's fine
+  }
 }

@@ -1,11 +1,13 @@
-// One player's box: their name, resources, how many cards they have, their investments (with the
-// coins on them), and the cards they've drafted (during the draft) or played this year.
+// One player's box: their name, resources, their hand, deck and discard pile (as piles of cards),
+// their investments (with the coins on them), and the cards they've drafted (during the draft)
+// or played this year.
 
 import type { GameView, PlayerView } from "../types";
 import { OnlineDot } from "../common/OnlineDot";
 import { Resources } from "./Resources";
 import { CardView } from "../cards/CardView";
 import { InvestmentCard } from "../cards/InvestmentCard";
+import { CardPile } from "../cards/CardPile";
 
 interface PlayerPanelProps {
   player: PlayerView;
@@ -35,8 +37,21 @@ export function PlayerPanel({ player, seat, phase, lastBattle, isMe, isTheirTurn
 
       <Resources coins={player.coins} food={player.food} power={player.power} strength={player.strength} />
 
-      <div className="muted">
-        Hand {player.handSize} · Deck {player.deckSize} · Discard {player.discard.length}
+      <div className="player-cards">
+        <div className="piles">
+          <CardPile count={player.handSize} label="Hand" size="small" />
+          <CardPile count={player.deckSize} label="Deck" size="small" />
+          <CardPile count={player.discard.length} label="Discard" size="small" topCardId={player.discard[player.discard.length - 1]} />
+        </div>
+        <div className="in-play">
+          <div className="muted small">{inDraft ? "Drafted:" : "In play this year:"}</div>
+          <div className="cards small">
+            {shownCards.length === 0 && <span className="muted small">none</span>}
+            {shownCards.map((cardId, i) => (
+              <CardView key={i} cardId={cardId} size="thumb" />
+            ))}
+          </div>
+        </div>
       </div>
 
       {player.investments.length > 0 && (
@@ -50,13 +65,6 @@ export function PlayerPanel({ player, seat, phase, lastBattle, isMe, isTheirTurn
         </>
       )}
 
-      <div className="muted small">{inDraft ? "Drafted:" : "In play this year:"}</div>
-      <div className="cards small">
-        {shownCards.length === 0 && <span className="muted small">none</span>}
-        {shownCards.map((cardId, i) => (
-          <CardView key={i} cardId={cardId} size="thumb" />
-        ))}
-      </div>
     </div>
   );
 }

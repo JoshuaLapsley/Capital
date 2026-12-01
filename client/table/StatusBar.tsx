@@ -1,5 +1,5 @@
-// The line at the top of the table: which year (or draft round) it is, whose turn it is,
-// and how many cards are left in each year deck.
+// The line at the top of the table: which year (or draft round) it is, and whose turn it is.
+// (The decks are in the right-hand column; see YearColumn.)
 
 import type { GameView, PlayerView } from "../types";
 import { isMyTurn, statusText } from "../gameHelpers";
@@ -10,15 +10,11 @@ interface StatusBarProps {
 }
 
 export function StatusBar({ game, me }: StatusBarProps) {
-  const deckSizes = Object.entries(game.yearDeckSizes)
-    .map(([deckName, size]) => `${deckName}: ${size}`)
-    .join(" · ");
 
   return (
     <div className="status">
       <span className="badge">{badgeText(game)}</span>
       <strong className={isMyTurn(game, me) ? "mine" : ""}>{statusText(game, me)}</strong>
-      <span className="muted">Decks: {deckSizes}</span>
     </div>
   );
 }
