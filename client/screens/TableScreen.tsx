@@ -2,9 +2,9 @@
 //
 // Layout:
 //   ┌──────────────┬───────────────────────────────┬────────────┐
-//   │ GameControls │ StatusBar                     │ YearColumn:│
-//   │ PlayerList   │ DraftPool / ChoicePrompt      │  year card,│  (only when there's a draft or a choice)
-//   │ (the players,│ Tabs: Buildings | Board | Log │  year cards│
+//   │ GameControls │ Tabs: Buildings | Board | Log │ YearColumn:│
+//   │ PlayerList   │   (and StatusBar on the right)│  year card,│
+//   │ (the players,│ DraftPool / ChoicePrompt      │  year cards│  (only when there's a draft or a choice)
 //   │  big)        │ the open tab (fills the space)│  and decks │
 //   │              │ HandDock: your hand           │            │
 //   └──────────────┴───────────────────────────────┴────────────┘
@@ -72,14 +72,16 @@ export function TableScreen({ game, me, buildings, connected, canUndo, send }: T
       </aside>
 
       <div className="table-main">
-        <StatusBar game={game} me={me} />
+        <div className="tab-bar">
+          <Tabs tabs={TABS} current={tab} onChange={setTab} />
+          <StatusBar game={game} me={me} />
+        </div>
         {game.phase === "draft" && <DraftPool game={game} myPick={myTurn} send={send} />}
         <ChoicePrompt game={game} me={me} send={send} />
 
-        <Tabs tabs={TABS} current={tab} onChange={setTab} />
         <div className="tab-body">
           {tab === "buildings" && <BuildingList game={game} me={me} buildings={buildings} myTurn={myTurn} send={send} />}
-          {tab === "board" && <BoardTab board={game.board} players={game.players} />}
+          {tab === "board" && <BoardTab board={game.board} />}
           {tab === "log" && <GameLog lines={game.log} />}
         </div>
 

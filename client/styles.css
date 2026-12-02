@@ -125,13 +125,15 @@ button.card:not(.disabled) { cursor: pointer; }
 .tab { background: none; color: #7a6a52; border-radius: 6px 6px 0 0; padding: 8px 18px; margin-bottom: -2px; border-bottom: 2px solid transparent; }
 .tab:hover { color: #2b2116; }
 .tab.current { color: #2b2116; font-weight: 700; border-bottom-color: #2b2116; background: #fffdf7; }
+/* The row at the very top of the middle: the tabs, and the year and whose turn it is on the right */
+.tab-bar { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid #e2d8c3; }
+.tab-bar .tabs { border-bottom: 0; }
+.tab-bar .status { margin-left: auto; padding-bottom: 6px; }
 /* The board: a square grid, one square per tile (see client/board/).
    Its classes start with tile-/terrain-/area- so they don't mix with the Buildings tab's .building panels. */
-.board-tab { display: flex; flex-direction: column; gap: 8px; }
 .board { display: grid; width: 100%; max-width: 860px; aspect-ratio: 1; margin: 0 auto; container-type: inline-size; }
 /* In the game, the board is as big as the space allows: as wide as it can be without being taller than the space. */
-.board-tab { height: 100%; }
-.board-fit { flex: 1; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; padding: 6px 14px; }
+.board-fit { height: 100%; container-type: size; display: flex; align-items: center; justify-content: center; padding: 4px 12px; }
 .board-fit .board { max-width: none; margin: 0; width: min(100cqw, calc(100cqh * var(--board-aspect))); }
 .tile { cursor: pointer; }
 .tile.terrain-wild.light { background: #4e8533; }

@@ -1,4 +1,4 @@
-// The line at the top of the table: which year (or draft round) it is, and whose turn it is.
+// Which year (or draft round) it is, and whose turn it is. Shown on the right of the tabs.
 // (The decks are in the right-hand column; see YearColumn.)
 
 import type { GameView, PlayerView } from "../types";
