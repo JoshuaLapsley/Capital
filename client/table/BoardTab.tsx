@@ -1,4 +1,5 @@
-// The "Board" tab: the board this game is played on, and what's on the tile you clicked.
+// The "Board" tab: the board this game is played on, as big as the space allows, and what's on the
+// tile you clicked.
 
 import { useMemo, useState } from "react";
 import type { BoardMap, BoardTile, PlayerView } from "../types";
@@ -20,7 +21,10 @@ export function BoardTab({ board, players }: BoardTabProps) {
   return (
     <section className="panel board-tab">
       <TileInfo tile={selected} layout={layout} players={players} boardName={board.name} />
-      <Board layout={layout} selected={selected} onTileDown={setSelected} />
+      {/* The board fills this box: as wide as it can be without being too tall, or the other way round. */}
+      <div className="board-fit">
+        <Board layout={layout} selected={selected} onTileDown={setSelected} />
+      </div>
     </section>
   );
 }

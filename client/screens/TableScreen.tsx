@@ -1,13 +1,14 @@
 // The game table, used for the draft, the years of play, and the end of the game.
 //
 // Layout:
-//   ┌──────────────┬───────────────────────────────┬──────────────┐
-//   │ GameControls │ StatusBar                     │ YearColumn:  │
-//   │ PlayerList   │ DraftPool / ChoicePrompt      │  year card,  │  (only when there's a draft or a choice)
-//   │ (the players,│ Tabs: Buildings | Board | Log │  year cards  │
-//   │  big)        │ the open tab                  │  and decks   │
-//   └──────────────┴───────────────────────────────┴──────────────┘
-//   HandDock: your hand, fixed to the bottom of the screen (with a tab to hide it)
+//   ┌──────────────┬───────────────────────────────┬────────────┐
+//   │ GameControls │ StatusBar                     │ YearColumn:│
+//   │ PlayerList   │ DraftPool / ChoicePrompt      │  year card,│  (only when there's a draft or a choice)
+//   │ (the players,│ Tabs: Buildings | Board | Log │  year cards│
+//   │  big)        │ the open tab (fills the space)│  and decks │
+//   │              │ HandDock: your hand           │            │
+//   └──────────────┴───────────────────────────────┴────────────┘
+//   The table is exactly one screen tall; each column scrolls on its own if it needs to.
 //
 // The parts:
 //   GameControls - the small Undo and New game buttons, in the top left corner
@@ -76,14 +77,16 @@ export function TableScreen({ game, me, buildings, connected, canUndo, send }: T
         <ChoicePrompt game={game} me={me} send={send} />
 
         <Tabs tabs={TABS} current={tab} onChange={setTab} />
-        {tab === "buildings" && <BuildingList game={game} me={me} buildings={buildings} myTurn={myTurn} send={send} />}
-        {tab === "board" && <BoardTab board={game.board} players={game.players} />}
-        {tab === "log" && <GameLog lines={game.log} />}
+        <div className="tab-body">
+          {tab === "buildings" && <BuildingList game={game} me={me} buildings={buildings} myTurn={myTurn} send={send} />}
+          {tab === "board" && <BoardTab board={game.board} players={game.players} />}
+          {tab === "log" && <GameLog lines={game.log} />}
+        </div>
+
+        <HandDock game={game} me={me} myTurn={myTurn} hidden={handHidden} onToggle={toggleHand} send={send} />
       </div>
 
       <YearColumn game={game} />
-
-      <HandDock game={game} me={me} myTurn={myTurn} hidden={handHidden} onToggle={toggleHand} send={send} />
     </div>
   );
 }

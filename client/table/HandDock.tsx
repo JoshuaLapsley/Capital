@@ -1,8 +1,8 @@
-// Your hand, fixed to the bottom of the screen: your deck and discard piles, a button, and your cards.
+// Your hand, at the bottom of the middle column: your deck and discard piles, a button, and your cards.
 //   during the year: "Pass for the year"
 //   in the battle:   "Done battling"
 //
-// A "Hide hand" tab sits on top of it. Hiding the hand leaves just the tab at the bottom of the screen
+// A "Hide hand" tab sits on top of it. Hiding the hand leaves just the tab at the bottom of the column
 // ("Show hand"), so the board has more room. If a card asks you to pick a card from your hand while
 // it's hidden, the tab lights up.
 

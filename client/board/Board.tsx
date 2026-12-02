@@ -24,6 +24,7 @@ export function Board({ layout, selected, onTileDown, onTileEnter }: BoardProps)
         gridTemplateColumns: `repeat(${layout.width}, 1fr)`,
         gridTemplateRows: `repeat(${layout.height}, 1fr)`,
         aspectRatio: `${layout.width} / ${layout.height}`,
+        ["--board-aspect" as string]: layout.width / layout.height, // used to fit the board in its space (styles.css)
       }}
     >
       {layout.tiles.map((tile) => (
