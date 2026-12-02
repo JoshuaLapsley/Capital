@@ -8,7 +8,7 @@ const settings = require("./settings");
 function createGame() {
   return {
     phase: "lobby", // "lobby" -> "draft" -> then each year: "playing" -> "battle" -> ... -> "finished"
-    year: 0,
+    year: 1, // the first year played is year 1
     players: [],
     turn: 0, // which player's turn it is (their position in the players list)
     firstPlayer: 0, // who goes first this year
@@ -26,7 +26,7 @@ function createGame() {
     buildingActionsLeft: {}, // e.g. { city_center: 2, bank: 1, ... }; refilled at the start of each year
     eachPlayer: null, // while every player is doing something in turn at the start of a year (see eachPlayer.js)
     rewardsLeft: null, // while battle rewards are being given, the special ones still to give (see battles/rewards.js)
-    lastConflict: null, // how the most recent battle ended: { year, type, placements } (see battles/battle.js)
+    lastConflict: null, // how the most recent battle ended, and what everyone got (see battles/battle.js)
     pendingChoice: null, // when a card asks a player to choose something; nothing else happens until they do
     supplies: {}, // face-up stocks to buy from, e.g. { stables: { colt: 5, mare: 3, ... } }
     trash: [], // cards removed from the game

@@ -56,7 +56,7 @@ test("building actions are refilled at the start of the next year", () => {
   useBuilding(game, "a", "city_center", "citizen");
   useBuilding(game, "b", "city_center", "citizen");
   finishYear(game);
-  assert.equal(game.year, 1);
+  assert.equal(game.year, 2);
   assert.equal(game.buildingActionsLeft.city_center, 2);
 });
 
@@ -207,7 +207,7 @@ test("a bought horse can be drawn and played later (its movement isn't built yet
 
 const cardsOut = (market) => Object.values(market).reduce((a, b) => a + b, 0);
 
-test("when year 0 begins, 5 cards from the Year 0-4 deck are dealt to the Market", () => {
+test("when year 1 begins, 5 cards from the Year 0-4 deck are dealt to the Market", () => {
   const { game } = newGame();
   assert.equal(cardsOut(game.supplies.market), 5);
   for (const cardId of Object.keys(game.supplies.market)) assert.equal(require("../cards/decks").getCard(cardId).deck, "year 0-4");
@@ -230,7 +230,7 @@ test("if nobody uses the Market in a year, it's shuffled away and 5 new cards ar
   const { game } = newGame();
   game.supplies.market = { pickaxe: 5 }; // a Market we'll recognise
   finishYear(game); // a year with no Market actions
-  assert.equal(game.year, 1);
+  assert.equal(game.year, 2);
   assert.equal(cardsOut(game.supplies.market), 5);
   assert.notDeepEqual(game.supplies.market, { pickaxe: 5 }); // redealt (5 Pickaxes again is practically impossible)
 });
@@ -242,7 +242,7 @@ test("if someone used the Market in a year, it stays as it is", () => {
   answerChoice(game, "a", { skip: true }); // used the Market, bought nothing
   const marketBefore = { ...game.supplies.market };
   finishYear(game);
-  assert.equal(game.year, 1);
+  assert.equal(game.year, 2);
   assert.deepEqual(game.supplies.market, marketBefore);
 });
 

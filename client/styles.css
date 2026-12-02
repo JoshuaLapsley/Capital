@@ -238,3 +238,14 @@ header .header-button { margin-left: auto; }
 .swatch.tool-char-wall { background: #857a70; }
 .swatch.tool-char-gate { background: #c4a060; box-shadow: inset 0 0 0 3px #5e554e; }
 .swatch.tool-village { background: #d8c8a0; }
+
+/* Popups (e.g. the conflict results): a box in the middle of the screen over a dimmed table */
+.popup-backdrop { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center;
+  background: rgba(43,33,22,.45); padding: 16px; }
+.popup { width: min(560px, 100%); display: flex; flex-direction: column; gap: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.35); }
+.popup h2 { margin: 0; font-size: 20px; }
+.popup > button { align-self: flex-end; min-width: 90px; }
+.results { width: 100%; border-collapse: collapse; font-size: 15px; }
+.results th { text-align: left; font-size: 12px; color: #7a6a52; font-weight: 600; padding: 4px 8px; border-bottom: 2px solid #e2d8c3; }
+.results td { padding: 8px; border-bottom: 1px solid #efe6d2; }
+.results td:first-child { font-weight: 700; white-space: nowrap; }

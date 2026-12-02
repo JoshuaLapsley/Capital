@@ -116,8 +116,11 @@ export interface PlayerView {
  */
 export interface Conflict {
   year: number;
+  yearCard: number | null; // the year card it was fought under (null without year cards)
   type: "free for all" | "duel" | "peaceful";
   placements: Record<string, number | null>;
+  strengths: Record<string, number>; // player id -> their strength in the battle
+  rewards: { playerId: string; place: number | null; gained: string }[]; // what each player got, e.g. "+5 Coins"
 }
 
 /** An investment in front of a player, and the coins built up on it. */

@@ -21,6 +21,7 @@
 //   GameLog      - the "Log" tab: what's happened so far
 //   YearColumn   - this year's year card (large), and the year cards and decks still to come
 //   HandDock     - your hand
+//   ConflictResults - the popup at the end of each battle: places, strengths and rewards
 
 import { useState } from "react";
 import type { Building, GameView, PlayerView, Send } from "../types";
@@ -36,6 +37,7 @@ import { BoardTab } from "../table/BoardTab";
 import { GameLog } from "../table/GameLog";
 import { YearColumn } from "../table/YearColumn";
 import { HandDock } from "../table/HandDock";
+import { ConflictResults } from "../table/ConflictResults";
 
 const TABS = [
   { id: "buildings", label: "Buildings" },
@@ -89,6 +91,7 @@ export function TableScreen({ game, me, buildings, connected, canUndo, send }: T
       </div>
 
       <YearColumn game={game} />
+      <ConflictResults game={game} />
     </div>
   );
 }

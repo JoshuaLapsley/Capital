@@ -35,7 +35,7 @@ function finishDraft(game) {
 }
 
 /**
- * A game past the draft, at the start of year 0 (Alice goes first).
+ * A game past the draft, at the start of year 1 (Alice goes first).
  * Coins and food are reset to the starting amounts, because drafted cards can change them
  * (e.g. Potato) and the tests below need to know the exact numbers.
  */

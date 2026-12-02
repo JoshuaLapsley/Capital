@@ -45,7 +45,7 @@ test("starting the game begins the draft: 10 cards are put out from the Year 0-4
   assert.equal(game.draft.pool.length, 10);
   assert.equal(game.yearDecks["year 0-4"].length, 40);
   assert.equal(alice.deck.length, 6); // just the starting cards so far
-  assert.equal(alice.hand.length, 0); // no hands until year 0
+  assert.equal(alice.hand.length, 0); // no hands until year 1
 });
 
 test("round 1 snakes from player 1, round 2 snakes from player 4", () => {
@@ -79,7 +79,7 @@ test("after round 1, the 2 unused cards go back in the deck and 10 more are put 
   assert.equal(game.yearDecks["year 0-4"].length, 50 - 8 - 10); // 8 picked, 10 out now
 });
 
-test("after the draft: everyone has 10 cards, 2 unused cards went back again, and year 0 begins", () => {
+test("after the draft: everyone has 10 cards, 2 unused cards went back again, and year 1 begins", () => {
   const { game } = newGameInDraft();
   finishDraft(game);
   for (const player of game.players) {
@@ -89,7 +89,7 @@ test("after the draft: everyone has 10 cards, 2 unused cards went back again, an
   }
   assert.equal(game.yearDecks["year 0-4"].length, 50 - 16 - 5); // the 16 picked cards, and 5 dealt to the Market
   assert.equal(game.phase, "playing");
-  assert.equal(game.year, 0);
+  assert.equal(game.year, 1);
   assert.equal(game.turn, 0); // Alice goes first
 });
 
@@ -114,7 +114,7 @@ test("you can't play cards or pass during the draft", () => {
   assert.equal(pass(game, "a"), "It's not your turn.");
 });
 
-// ---- Starting year 0 ----
+// ---- Starting year 1 ----
 
 test("everyone starts with 15 coins and 15 food", () => {
   const { game } = newGameInDraft();
@@ -133,10 +133,10 @@ function newGameWithRandomCards() {
   return game;
 }
 
-test("random starting cards: no draft, year 0 starts straight away", () => {
+test("random starting cards: no draft, year 1 starts straight away", () => {
   const game = newGameWithRandomCards();
   assert.equal(game.phase, "playing");
-  assert.equal(game.year, 0);
+  assert.equal(game.year, 1);
   assert.equal(game.draft, null);
   assert.equal(game.turn, 0);
 });

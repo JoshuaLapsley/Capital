@@ -33,8 +33,8 @@ test("when everyone has passed, the battle begins with this year's first player"
   const { game } = newGame();
   everyonePasses(game);
   assert.equal(game.phase, "battle");
-  assert.equal(game.turn, 0); // Alice goes first in year 0
-  assert.equal(game.year, 0); // still the same year
+  assert.equal(game.turn, 0); // Alice goes first in year 1
+  assert.equal(game.year, 1); // still the same year
 });
 
 test("in the battle, you can play as many battle cards as you like, and each adds its strength", () => {
@@ -74,7 +74,7 @@ test("when you're done, the next player goes; after the last one, the next year 
   assert.equal(game.phase, "battle");
   doneBattling(game, "d");
   assert.equal(game.phase, "playing");
-  assert.equal(game.year, 1);
+  assert.equal(game.year, 2);
 });
 
 test("strength goes back to 0 at the end of the year", () => {
@@ -93,7 +93,9 @@ test("everyone can see each player's strength and the last battle's result", () 
   setStrengths(game, [3, 0, 0, 0]);
   assert.equal(viewFor(game, "b").players[0].strength, 3);
   everyoneIsDone(game);
-  assert.deepEqual(viewFor(game, "b").lastConflict, { year: 0, type: "free for all", placements: { a: 1, b: 4, c: 4, d: 4 } });
+  const seen = viewFor(game, "b").lastConflict;
+  assert.deepEqual([seen.year, seen.type, seen.placements], [1, "free for all", { a: 1, b: 4, c: 4, d: 4 }]);
+  assert.deepEqual(seen.strengths, { a: 3, b: 0, c: 0, d: 0 });
 });
 
 // ---- Free for all (Melee): ties take the lowest place they share ----
@@ -128,7 +130,7 @@ test("a Melee year card is a free for all (year card 13)", () => {
   everyonePasses(game);
   setStrengths(game, [10, 5, 5, 3]);
   everyoneIsDone(game);
-  assert.deepEqual(game.lastConflict, { year: 0, type: "free for all", placements: { a: 1, b: 3, c: 3, d: 4 } });
+  assert.deepEqual([game.lastConflict.type, game.lastConflict.placements], ["free for all", { a: 1, b: 3, c: 3, d: 4 }]);
 });
 
 // ---- Duels: pairs of seats from the year card; a tie places nobody ----
@@ -139,7 +141,7 @@ test("duel (year card 1: seats 1 v 2, 3 v 4): the stronger player in each pair i
   everyonePasses(game);
   setStrengths(game, [4, 2, 1, 5]);
   everyoneIsDone(game);
-  assert.deepEqual(game.lastConflict, { year: 0, type: "duel", placements: { a: 1, b: 2, c: 2, d: 1 } });
+  assert.deepEqual([game.lastConflict.type, game.lastConflict.placements], ["duel", { a: 1, b: 2, c: 2, d: 1 }]);
 });
 
 test("duel: a tie means neither player in that duel is placed", () => {
@@ -169,14 +171,14 @@ test("an Accord (year card 25) has no conflict: nobody is placed", () => {
   everyonePasses(game);
   setStrengths(game, [4, 2, 1, 5]);
   everyoneIsDone(game);
-  assert.deepEqual(game.lastConflict, { year: 0, type: "peaceful", placements: {} });
-  assert.equal(game.year, 1); // the year still ends as normal
+  assert.deepEqual([game.lastConflict.type, game.lastConflict.placements], ["peaceful", {}]);
+  assert.equal(game.year, 2); // the year still ends as normal
 });
 
 test("finishing a year still works the same way from the helpers", () => {
   const { game } = newGame();
   finishYear(game);
-  assert.equal(game.year, 1);
+  assert.equal(game.year, 2);
   assert.equal(game.phase, "playing");
 });
 

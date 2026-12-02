@@ -12,7 +12,7 @@ const { newGame, startNextYearWithCard, finishYear } = require("./helpers");
 
 // ---- Year cards ----
 
-test("a year card is flipped at the start of year 0, and it's in the log", () => {
+test("a year card is flipped at the start of year 1, and it's in the log", () => {
   const { game } = newGame({ yearCards: true });
   assert.ok(game.yearCard >= 1 && game.yearCard <= 25);
   assert.equal(game.yearCardDeck.length, 24);
@@ -65,7 +65,7 @@ test("year card 3: the Stables and the Market have 3 actions; other buildings st
 
 test("year card 3: buying at the Stables costs 2 less", () => {
   const { game, bob } = newGame();
-  startNextYearWithCard(game, 3); // Bob goes first in year 1
+  startNextYearWithCard(game, 3); // Bob goes first in year 2
   bob.coins = 20;
   const colt = getCard("colt");
   useBuilding(game, "b", "stables", "buy");
@@ -105,7 +105,7 @@ test("year card 7: everyone draws 1 extra card (6 instead of 5)", () => {
 
 test("year card 7: each player is asked to trash a card, in turn order, starting with the first player", () => {
   const { game } = newGame();
-  startNextYearWithCard(game, 7); // Bob goes first in year 1
+  startNextYearWithCard(game, 7); // Bob goes first in year 2
   const askedInOrder = [];
   while (game.pendingChoice) {
     askedInOrder.push(game.pendingChoice.playerId);
@@ -142,7 +142,7 @@ test("year card 7: a player with no cards in hand is skipped", () => {
     p.discard = [];
     p.deck = p === cat ? [] : ["mine", "mine", "mine", "mine", "mine", "mine"];
   }
-  startNextYearWithCard(game, 7); // Bob goes first in year 1
+  startNextYearWithCard(game, 7); // Bob goes first in year 2
   const askedInOrder = [];
   while (game.pendingChoice) {
     askedInOrder.push(game.pendingChoice.playerId);
@@ -162,7 +162,7 @@ test("year card 18: the City Center has 4 actions; other buildings still have 2"
 
 test("year card 18: power costs 8 instead of 10", () => {
   const { game, bob } = newGame();
-  startNextYearWithCard(game, 18); // Bob goes first in year 1
+  startNextYearWithCard(game, 18); // Bob goes first in year 2
   bob.coins = 8;
   assert.equal(useBuilding(game, "b", "city_center", "power"), null);
   assert.equal(bob.coins, 0);
@@ -203,7 +203,7 @@ test("without year card 18, power still costs 10", () => {
 
 test("year card 19: paying for a building action gives +1 Coin, +1 Food afterwards", () => {
   const { game, bob } = newGame();
-  startNextYearWithCard(game, 19); // Bob goes first in year 1
+  startNextYearWithCard(game, 19); // Bob goes first in year 2
   bob.coins = 10;
   bob.food = 0;
   useBuilding(game, "b", "city_center", "power");

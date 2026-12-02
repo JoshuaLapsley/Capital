@@ -22,7 +22,7 @@ function viewFor(game, viewerId) {
     yearCardsLeft: game.yearCardDeck ? game.yearCardDeck.length : 0, // how many year cards are still face down
     winner: game.winner,
     draft: game.draft,
-    lastConflict: game.lastConflict, // how the most recent battle ended: { year, type, placements }
+    lastConflict: game.lastConflict, // how the most recent battle ended, and what everyone got (see battles/battle.js)
     buildingActionsLeft: game.buildingActionsLeft,
     supplies: game.supplies,
     prices: allPrices(game), // what each card for sale costs this year (a year card can change it)

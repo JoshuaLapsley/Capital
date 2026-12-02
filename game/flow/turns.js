@@ -19,7 +19,7 @@ const { CLASSIC } = require("../board/board");
 
 /**
  * Start the game. Normally the opening draft comes first.
- * With { randomCards: true }, each player gets 4 random Year 0-4 cards instead, and year 0 starts straight away.
+ * With { randomCards: true }, each player gets 4 random Year 0-4 cards instead, and year 1 starts straight away.
  * With { yearCards: false }, no year cards are flipped, so every year has the normal rules.
  * With { board: { name, map } }, the game is played on that board (otherwise the Classic board).
  */
@@ -38,7 +38,7 @@ function startGame(game, { randomCards = false, yearCards = true, board = CLASSI
   game.yearCardDeck = yearCards ? buildYearCardDeck() : null;
 
   // Fill the Stables (5 of each horse) and the Bank (4 of each investment).
-  // The Market is dealt when year 0 begins (see market.js).
+  // The Market is dealt when year 1 begins (see market.js).
   game.supplies = { stables: buildSupply("stables"), bank: buildSupply("bank"), market: {} };
 
   // Everyone gets their own shuffled starting deck.
@@ -48,7 +48,7 @@ function startGame(game, { randomCards = false, yearCards = true, board = CLASSI
 
   log(game, "The game has started.");
 
-  // The opening draft comes first (or random cards instead). Year 0 begins when it's over (see draft.js).
+  // The opening draft comes first (or random cards instead). Year 1 begins when it's over (see draft.js).
   if (randomCards) dealRandomCards(game);
   else startDraft(game);
   return null;

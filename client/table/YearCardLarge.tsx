@@ -8,7 +8,7 @@ export function YearCardLarge({ card }: { card: YearCard | null }) {
   const [showLarger, setShowLarger] = useState(false);
 
   if (!card) {
-    return <div className="year-card-large empty">The first year card is flipped when year 0 begins.</div>;
+    return <div className="year-card-large empty">The first year card is flipped when year 1 begins.</div>;
   }
 
   const description = `Year card ${card.number} (${card.type}): ${card.specialConditions}`;

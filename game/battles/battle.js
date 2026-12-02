@@ -9,8 +9,12 @@
 //   3. Each placed player gets their reward (see rewards.js).
 //   4. Then the year ends (see years.js), and everyone's strength goes back to 0.
 //
-// The result is kept in game.lastConflict = { year, type, placements }, for the screen,
-// and each placed player gets the year card's reward for their place (see rewards.js).
+// The result is kept in game.lastConflict, for the screen ("Conflict results" popup) and the rewards:
+//   { year, yearCard, type, placements, strengths, rewards }
+//     yearCard     the year card's number (null without year cards)
+//     placements   player id -> place (null = not placed, in a tied duel)
+//     strengths    player id -> their strength in the battle
+//     rewards      what each player got (filled in by rewards.js)
 //
 // Every action function returns an error message if the action isn't allowed, or null if it worked.
 
@@ -93,7 +97,8 @@ function settleBattle(game) {
   if (type === "duel") placements = placeDuels(game, yearCard.matchups);
   // "peaceful" (an Accord): no conflict, so nobody is placed.
 
-  game.lastConflict = { year: game.year, type, placements };
+  const strengths = Object.fromEntries(game.players.map((p) => [p.id, p.strength]));
+  game.lastConflict = { year: game.year, yearCard: yearCard ? yearCard.number : null, type, placements, strengths, rewards: [] };
   logResult(game, type, placements, yearCard);
 }
 

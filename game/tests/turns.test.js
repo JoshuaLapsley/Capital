@@ -53,6 +53,6 @@ test("turns go around the table: Alice, Bob, Cat, Dan, then Alice again", () => 
 test("when all 4 players pass and the battle is over, the next year starts and the next player goes first", () => {
   const { game } = newGame();
   finishYear(game);
-  assert.equal(game.year, 1);
-  assert.equal(game.turn, 1); // Bob goes first in year 1
+  assert.equal(game.year, 2);
+  assert.equal(game.turn, 1); // Bob goes first in year 2
 });
