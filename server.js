@@ -24,6 +24,7 @@ const { answerChoice } = require("./game/cards/choices");
 const { viewFor } = require("./game/core/view");
 const { createHistory, remember, takeBack } = require("./game/core/history");
 const { log } = require("./game/core/state");
+const { addBot, removeBot, botToPlay, playBotStep } = require("./game/bots/bot");
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -162,7 +163,7 @@ const history = createHistory(); // earlier copies of the game, for Undo (see ga
 function resetGame() {
   const players = game.players;
   game = createGame();
-  for (const p of players) addPlayer(game, p.id, p.name);
+  for (const p of players) addPlayer(game, p.id, p.name, { isBot: p.isBot });
   history.length = 0;
 }
 
@@ -177,7 +178,7 @@ function undoable(action) {
   return error;
 }
 
-/** Undo: go back to how the game was before the last action. */
+/** Undo: go back to how the game was before the last thing a real player did (and everything bots did since). */
 function undo(playerId) {
   const previous = takeBack(history);
   if (!previous) return "There's nothing to undo.";
@@ -187,6 +188,33 @@ function undo(playerId) {
   return null;
 }
 
+const BOT_PAUSE = 1000; // how long a bot waits before each thing it does, so people can follow along (in ms)
+let botTimer = null;
+
+/**
+ * If the game is waiting for a bot, it does one thing after a short pause, and so on until it's a real player's go.
+ * Called after anything changes. What bots do isn't saved for Undo, so Undo goes back to the last thing a real player did.
+ */
+function letBotsPlay() {
+  clearTimeout(botTimer);
+  if (!botToPlay(game)) return;
+  botTimer = setTimeout(() => {
+    const before = structuredClone(game);
+    try {
+      playBotStep(game);
+    } catch (err) {
+      // A bug: put the game back as it was, and say so. Bots try again after the next thing a player does (e.g. Undo).
+      console.error("A bot got stuck:", err);
+      game = before;
+      log(game, `${botToPlay(game).name} got stuck. Press Undo to try again.`);
+      broadcast();
+      return;
+    }
+    broadcast();
+    letBotsPlay();
+  }, BOT_PAUSE);
+}
+
 // ---------------------------------------------------------------------------------------------
 // 3. Messages from browsers
 // ---------------------------------------------------------------------------------------------
@@ -194,6 +222,8 @@ function undo(playerId) {
 // Browser -> server:
 //   { type: "join", name, playerId? }   join the game (or rejoin with your id after a refresh)
 //   { type: "leave" }                   leave, while still in the lobby
+//   { type: "addBot" }                  put a bot in an empty seat, while still in the lobby
+//   { type: "removeBot", botId }        take a bot out again
 //   { type: "start", boardId }          start the game (needs 4 players), on that board (see /api/boards)
 //   { type: "startRandom", boardId }    the same, but skipping the draft: everyone gets 4 random Year 0-4 cards
 //   { type: "draftPick", index }        pick a card from the draft
@@ -246,6 +276,10 @@ function handle(socket, msg) {
       game.players = game.players.filter((p) => p.id !== playerId);
       socket.playerId = null;
       return null;
+    case "addBot":
+      return addBot(game, crypto.randomUUID());
+    case "removeBot":
+      return removeBot(game, msg.botId);
     // Game actions: each one can be undone.
     case "start":
     case "startRandom": {
@@ -327,6 +361,7 @@ wss.on("connection", (socket) => {
     }
     if (error) send(socket, { type: "error", message: error });
     broadcast();
+    if (!error && msg.type !== "join") letBotsPlay();
   });
 
   socket.on("close", broadcast);

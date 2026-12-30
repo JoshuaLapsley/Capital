@@ -29,6 +29,7 @@ I have already made a board game, and I want to create a way to play with some f
   - `battles/`: the battle at the end of each year (`battle.js`) and who places where (`placements.js`, including tie breakers).
   - `board/`: boards as tiles (`board.js`: `buildBoard(map)`, `boardOf(game)`, `tileAt`, `neighbours`), checking a board (`validate.js`), and boards saved from the editor (`savedBoards.js`). Units are here too: which places count as one space (`spaces.js`), everyone's units (`units.js`), and where they can go and what it costs (`movement.js`).
   - Each game's board is in `game.board = { name, map }`, chosen in the lobby (Classic if none).
+  - `bots/`: simple computer players for play testing: random choices (`bot.js`), but units head for buildings (`botMovement.js`).
   - `data/`: the game's data: `cards.js` (player cards), `yearCards.js` (year cards), `board.js` (the Classic board as a text map, and the building letters).
   - `Boards/board6.png` (at the project root): the original board picture the map was read from.
   - `tests/`: the tests, one file per part of the game; shared setup in `helpers.js`.

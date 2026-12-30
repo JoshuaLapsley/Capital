@@ -46,6 +46,7 @@ function viewFor(game, viewerId) {
     players: game.players.map((p) => ({
       id: p.id,
       name: p.name,
+      isBot: p.isBot,
       coins: p.coins,
       food: p.food,
       power: p.power,

@@ -37,10 +37,11 @@ function createGame() {
 }
 
 /** A new player. */
-function createPlayer(id, name) {
+function createPlayer(id, name, { isBot = false } = {}) {
   return {
     id,
     name,
+    isBot, // true for a computer player (see bots/bot.js)
 
     // Resources
     coins: settings.startingCoins,
@@ -63,10 +64,10 @@ function createPlayer(id, name) {
 }
 
 /** Add a player to a game that hasn't started yet. Returns an error message, or null if it worked. */
-function addPlayer(game, id, name) {
+function addPlayer(game, id, name, { isBot = false } = {}) {
   if (game.phase !== "lobby") return "The game has already started.";
   if (game.players.length >= settings.players) return "The game is full.";
-  game.players.push(createPlayer(id, name));
+  game.players.push(createPlayer(id, name, { isBot }));
   return null;
 }
 

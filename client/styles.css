@@ -16,6 +16,7 @@ input, select { font: inherit; padding: 8px; border: 1px solid #c9b98f; border-r
 .panel { background: #fffdf7; border: 1px solid #e2d8c3; border-radius: 8px; padding: 12px; }
 .join { display: flex; gap: 8px; }
 .lobby ol { padding-left: 20px; line-height: 2; }
+.lobby .seat-button { margin-left: 8px; padding: 2px 10px; font-size: 13px; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c8bda8; }
 .dot.on { background: #3a9a4a; }
 .tag { font-size: 12px; background: #e2d8c3; padding: 1px 6px; border-radius: 4px; }

@@ -102,6 +102,7 @@ export interface BuildingAction {
 export interface PlayerView {
   id: string;
   name: string;
+  isBot: boolean; // a computer player
   coins: number;
   food: number;
   power: number;
@@ -203,6 +204,8 @@ export interface UnitMove {
 export type Action =
   | { type: "join"; name: string; playerId?: string }
   | { type: "leave" }
+  | { type: "addBot" }
+  | { type: "removeBot"; botId: string }
   | { type: "start"; boardId: string }
   | { type: "startRandom"; boardId: string }
   | { type: "draftPick"; index: number }

@@ -1,10 +1,10 @@
-// Waiting for 4 players. Shows the 4 seats, which board to play on, and the Start buttons once the seats are filled:
+// Waiting for 4 players. Shows the 4 seats (empty ones can be filled with bots), which board to play on, and the Start buttons once the seats are filled:
 //   "Start game"                                  -> the opening draft first
 //   "Start game with random starting cards."      -> skip the draft; everyone gets 4 random Year 0-4 cards
 
 import { useState } from "react";
 import type { GameView, PlayerView, Send } from "../types";
-import { OnlineDot } from "../common/OnlineDot";
+import { LobbySeat } from "./LobbySeat";
 import { BoardPicker } from "./BoardPicker";
 
 interface LobbyScreenProps {
@@ -26,13 +26,7 @@ export function LobbyScreen({ game, me, connected, send }: LobbyScreenProps) {
       <ol>
         {seats.map((player, i) => (
           <li key={i}>
-            {player ? (
-              <>
-                <OnlineDot online={connected.includes(player.id)} /> {player.name} {player.id === me.id && "(you)"}
-              </>
-            ) : (
-              <span className="muted">empty seat</span>
-            )}
+            <LobbySeat player={player} isMe={player?.id === me.id} online={connected.includes(player?.id)} send={send} />
           </li>
         ))}
       </ol>

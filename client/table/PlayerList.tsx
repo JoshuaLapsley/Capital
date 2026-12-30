@@ -22,7 +22,7 @@ export function PlayerList({ game, me, connected }: PlayerListProps) {
           lastBattle={lastBattlePlace(game, player.id)}
           isMe={player.id === me.id}
           isTheirTurn={index === game.turn && game.phase !== "finished"}
-          online={connected.includes(player.id)}
+          online={player.isBot || connected.includes(player.id)}
         />
       ))}
     </section>
