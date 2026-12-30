@@ -53,6 +53,17 @@ test("year card 1: other buildings still work", () => {
   assert.equal(useBuilding(game, "a", "city_center", "power"), null);
 });
 
+// Year card 2: You cannot use the Blacksmith or City Center action.
+
+test("year card 2: the Blacksmith and the City Center are refused, and nothing is used up", () => {
+  const { game } = newGame();
+  game.yearCard = 2;
+  assert.match(useBuilding(game, "a", "blackSmith", "draw1"), /Blacksmith can't be used/);
+  assert.match(useBuilding(game, "a", "city_center", "power"), /City Center can't be used/);
+  assert.equal(game.buildingActionsLeft.blackSmith, 2);
+  assert.equal(game.buildingActionsLeft.city_center, 2);
+});
+
 // Year card 3: Cards cost 2 less in The Stables and The Market. Those buildings have 3 available actions.
 
 test("year card 3: the Stables and the Market have 3 actions; other buildings still have 2", () => {
@@ -100,7 +111,7 @@ test("the Market isn't redealt after a year card 3 year where it was used (it ha
 test("year card 7: everyone draws 1 extra card (6 instead of 5)", () => {
   const { game } = newGame();
   startNextYearWithCard(game, 7);
-  for (const p of game.players) assert.equal(p.hand.length, settings.handSize + 1);
+  for (const p of game.players) assert.equal(p.hand.length, settings.startingUnitsInVillage + 1);
 });
 
 test("year card 7: each player is asked to trash a card, in turn order, starting with the first player", () => {
@@ -122,7 +133,7 @@ test("year card 7: a trashed card goes to the trash, and it's still the first pl
   const trashed = bob.hand[0];
   answerChoice(game, "b", { handIndex: 0 });
   assert.deepEqual(game.trash, [trashed]);
-  assert.equal(bob.hand.length, settings.handSize); // 6 cards, minus the one trashed
+  assert.equal(bob.hand.length, settings.startingUnitsInVillage); // 6 cards, minus the one trashed
   for (const id of ["c", "d", "a"]) answerChoice(game, id, { skip: true });
   assert.equal(game.players[game.turn].id, "b"); // the year starts as normal
   assert.equal(playCard(game, "b", 0) === "Waiting for Bob to choose.", false);

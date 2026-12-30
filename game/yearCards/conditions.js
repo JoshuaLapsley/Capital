@@ -34,17 +34,29 @@
 //       What a building action costs this year, for each "pay" step in it (e.g. "coins", 10).
 //       Return the new amount, or undefined to keep it. (See prices.js; it never goes below 0.)
 //
+//   foodToEnter(game, terrain)
+//       What it costs in food to walk onto "wild" or "water" this year, coming from anywhere else.
+//       Return undefined to keep it normal (wild costs 3; water can't be entered). (See board/movement.js.)
+//
+//   stepsBeforeActionCard(game), stepsBeforeBattleCard(game)
+//       Extra steps the player does first when they play a card, written like a card's effects.
+//
+//   extraStepsForEach(game, what)
+//       When a card says "for each ...", extra steps to do for each one, written like a card's effects.
+//       `what` is the thing being counted, e.g. "yourUnitsInBarracks" (Trumpet).
+//
 //   eachPlayerAtStartOfYear(game)
 //       Steps that every player does at the start of the year, one player at a time in turn order,
 //       e.g. [{ type: "trashFromHand" }]. Written like a card's effects, so they can ask the player
 //       to choose something. Runs after atStartOfYear. (See eachPlayer.js.)
 //
-// Some conditions need parts of the game that aren't built yet (the board, units, battles, movement).
+// Some conditions need parts of the game that aren't built yet.
 // Those are marked "Needs: ..." so it's clear what has to exist first.
 
 const { log } = require("../core/state");
 const { drawCards } = require("../cards/decks");
 const { getYearCard, currentYearCard } = require("./yearCards");
+const { unitsInsideBuildings } = require("../board/units");
 
 const yearConditions = {
   1: {
@@ -59,7 +71,7 @@ const yearConditions = {
   2: {
     // You cannot use the Blacksmith or City Center action.
      whyYouCantUseBuilding(game, player, buildingId) {
-      if (buildingId === "blacksmith") return "Year card 2: the Blacksmith can't be used this year.";
+      if (buildingId === "blackSmith") return "Year card 2: the Blacksmith can't be used this year.";
       if (buildingId === "city_center") return "Year card 2: the City Center can't be used this year.";
       return null;
     },
@@ -79,12 +91,17 @@ const yearConditions = {
 
   4: {
     // Moving onto a wild tile is free.
-    // Needs: the board and movement.
+    foodToEnter(game, terrain) {
+      return terrain === "wild" ? 0 : undefined;
+    },
   },
 
   5: {
     // Moving onto a wild tile is free, and you are able to move onto a water tile for 2 Food.
-    // Needs: the board and movement.
+    // (Like the wild: you pay when you go in, then moving around in the water is free.)
+    foodToEnter(game, terrain) {
+      return terrain === "wild" ? 0 : 2;
+    },
   },
 
   6: {
@@ -135,7 +152,10 @@ const yearConditions = {
 
   12: {
     // Units in the Barracks give an additional +1 Strength.
-    // Needs: units, the Barracks, and battles.
+    // (On top of Trumpet's +1 Strength for each unit in the Barracks, so they give +2 each.)
+    extraStepsForEach(game, what) {
+      return what === "yourUnitsInBarracks" ? [{ type: "strength", amount: 1 }] : [];
+    },
   },
 
   13: {
@@ -217,22 +237,37 @@ const yearConditions = {
 
   21: {
     // At the end of the year, -2 Coins for each unit you have inside of a building.
-    // TODO: atEndOfYear. Needs: units on the board.
+    // (Never below 0: you lose what you have, like battle rewards.)
+    atEndOfYear(game) {
+      for (const player of game.players) {
+        const units = unitsInsideBuildings(game, player).length;
+        const lost = Math.min(units * 2, player.coins);
+        player.coins -= lost;
+        log(game, `Year card 21: ${player.name} loses ${lost} Coins (units inside buildings: ${units}).`);
+      }
+    },
   },
 
   22: {
     // When you play an Action Card, you may first move a unit 5 spaces.
-    // TODO: whenPlayingActionCard. Needs: units and movement.
+    stepsBeforeActionCard() {
+      return [{ type: "moveUnits", units: 1, spaces: 5, prompt: "Year card 22: you may first move a unit 5 spaces." }];
+    },
   },
 
   23: {
     // When you play a Battle Card, you may first move a unit 10 spaces.
-    // Needs: units, movement, and battles.
+    stepsBeforeBattleCard() {
+      return [{ type: "moveUnits", units: 1, spaces: 10, prompt: "Year card 23: you may first move a unit 10 spaces." }];
+    },
   },
 
   24: {
     // At the start of the year, you may move a unit to the City Center.
-    // TODO: atStartOfYear. Needs: units on the board.
+    eachPlayerAtStartOfYear(game) {
+      log(game, "Year card 24: each player may move a unit to the City Center.");
+      return [{ type: "sendUnit", from: "anywhere", to: "city_center", prompt: "Year card 24: you may move a unit to the City Center." }];
+    },
   },
 
   25: {

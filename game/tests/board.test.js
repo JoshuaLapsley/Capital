@@ -108,10 +108,20 @@ test("every village is joined to the City Center by road, through a gate", () =>
 
 // ---- Checking a board (before it's saved) ----
 
-/** A small valid 8 x 8 board: villages in the corners, the City Center in the middle. */
-const SMALL = ["11....22", "1......2", "..CCCC..", "..CCCC..", "..CCCC..", "..CCCC..", "3......4", "33....44"];
+/** A small valid board, 12 x 20: 4 villages round the City Center at the top, and the other 8 buildings below. */
+const fourRows = (row) => [row, row, row, row];
+const SMALL = [
+  "11....22....",
+  "1......2....",
+  ...fourRows("..CCCC......"),
+  "3......4....",
+  "33....44....",
+  ...fourRows("DDDDSSSSMMMM"),
+  ...fourRows("KKKKBBBBYYYY"),
+  ...fourRows("HHHHRRRR...."),
+];
 
-test("a small board with 4 villages and one 4 x 4 building is valid", () => {
+test("a small board with 4 villages and every building is valid", () => {
   assert.deepEqual(problemsWithBoard({ name: "Small", map: SMALL }), []);
   assert.deepEqual(problemsWithBoard({ name: "Classic", map: CLASSIC.map }), []);
 });
@@ -123,23 +133,28 @@ test("a board needs a name", () => {
 test("a board must be between 5 x 5 and 50 x 50, with every row the same length", () => {
   assert.match(problemsWithBoard({ name: "x", map: ["1234"] })[0], /between 5 x 5 and 50 x 50/);
   assert.match(problemsWithBoard({ name: "x", map: Array(51).fill(".".repeat(10)) })[0], /between 5 x 5 and 50 x 50/);
-  assert.match(problemsWithBoard({ name: "x", map: [...SMALL.slice(0, 7), "33...44"] })[0], /same length/);
+  assert.match(problemsWithBoard({ name: "x", map: [...SMALL.slice(0, -1), "HHHHRRRR"] })[0], /same length/);
 });
 
 test("walls and gates are allowed tiles", () => {
-  const walled = SMALL.map((row, y) => (y === 1 ? "1#+...#2" : row));
+  const walled = SMALL.map((row, y) => (y === 1 ? "1#+...#2...." : row));
   assert.deepEqual(problemsWithBoard({ name: "x", map: walled }), []);
   assert.equal(buildBoard(walled).tileAt(1, 1).terrain, "wall");
   assert.equal(buildBoard(walled).tileAt(2, 1).terrain, "gate");
 });
 
 test("a board can only use known tiles", () => {
-  assert.match(problemsWithBoard({ name: "x", map: [...SMALL.slice(0, 7), "33..X.44"] })[0], /Unknown tiles: "X"/);
+  assert.match(problemsWithBoard({ name: "x", map: [...SMALL.slice(0, -1), "HHHHRRRR..X."] })[0], /Unknown tiles: "X"/);
 });
 
 test("each building must be one 4 x 4 block", () => {
-  const broken = SMALL.map((row, y) => (y === 2 ? "..CCC..." : row)); // one tile missing
+  const broken = SMALL.map((row, y) => (y === 2 ? "..CCC......." : row)); // one tile missing
   assert.deepEqual(problemsWithBoard({ name: "x", map: broken }), ["The City Center must be one 4 x 4 block (and can only be on the board once)."]);
+});
+
+test("a board needs every building, and says which are missing", () => {
+  const map = SMALL.map((row) => row.replace(/[HM]/g, "."));
+  assert.deepEqual(problemsWithBoard({ name: "x", map }), ["The board needs every building. Missing: Market, School."]);
 });
 
 test("every player needs a village", () => {
@@ -151,7 +166,6 @@ test("a village can be any shape, and its area is the block around it", () => {
   const small = buildBoard(SMALL);
   assert.deepEqual(small.villages.find((v) => v.seat === 1), { seat: 1, x: 0, y: 0, width: 2, height: 2 });
   assert.equal(small.tiles.filter((t) => t.village === 1).length, 3); // an L shape
-  assert.deepEqual(small.buildings.map((b) => b.id), ["city_center"]); // only the buildings that are on it
 });
 
 // ---- Saving boards ----
@@ -172,7 +186,7 @@ test("saving a board gives it an id; it can be loaded, listed, replaced and dele
   const { board } = savedBoards.saveBoard(folder, { name: "Small islands", map: SMALL });
   assert.match(board.id, /^small-islands-[0-9a-f]{4}$/);
   assert.deepEqual(savedBoards.loadBoard(folder, board.id), { id: board.id, name: "Small islands", map: SMALL });
-  assert.deepEqual(savedBoards.listBoards(folder)[1], { id: board.id, name: "Small islands", width: 8, height: 8 });
+  assert.deepEqual(savedBoards.listBoards(folder)[1], { id: board.id, name: "Small islands", width: 12, height: 20 });
 
   savedBoards.saveBoard(folder, { id: board.id, name: "Renamed", map: SMALL }); // same id: replaced
   assert.equal(savedBoards.listBoards(folder).length, 2);

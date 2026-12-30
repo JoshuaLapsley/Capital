@@ -24,6 +24,7 @@ const { runEffects } = require("../cards/effects");
 const { currentYearCard } = require("../yearCards/yearCards");
 const { placeFreeForAll, placeDuels } = require("./placements");
 const { giveRewards } = require("./rewards");
+const { runYearHook } = require("../yearCards/conditions");
 
 /** Everyone has passed: the battle begins with this year's first player. */
 function startBattle(game) {
@@ -51,7 +52,8 @@ function playBattleCard(game, playerId, handIndex) {
   player.hand.splice(handIndex, 1);
   player.inPlay.push(cardId);
   log(game, `${player.name} played ${card.name}: ${card.whenPlayed.text}`);
-  runEffects(game, player, card.whenPlayed.effects, {
+  const yearCardSteps = runYearHook(game, "stepsBeforeBattleCard") ?? []; // e.g. year card 23: you may first move a unit
+  runEffects(game, player, [...yearCardSteps, ...card.whenPlayed.effects], {
     cardId,
     cardName: card.name,
     cardText: card.whenPlayed.text,

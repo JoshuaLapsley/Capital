@@ -18,6 +18,9 @@ const { afterPurchase } = require("../buildings/market");
 const { priceOf } = require("../buildings/prices");
 const { askNextPlayer } = require("../flow/eachPlayer");
 const { nextReward } = require("../battles/rewards");
+const { boardOf } = require("../board/board");
+const { spacesOf, describeSpace } = require("../board/spaces");
+const { possibleMoves } = require("../board/movement");
 
 /**
  * A player answers the pending choice. `answer` depends on the kind of choice:
@@ -31,6 +34,8 @@ const { nextReward } = require("../battles/rewards");
  *   collectInvestment: { cardId }   which of your investments to take the coins off
  *   gainFromTrash:  { cardId }      which card to take from the trash
  *                   { skip: true }  don't take anything
+ *   moveUnits:      { unitId, space }  move this unit to this space (asked again until there are no moves left)
+ *                   { skip: true }     done moving
  * Returns an error message, or null if it worked.
  */
 function answerChoice(game, playerId, answer) {
@@ -41,6 +46,7 @@ function answerChoice(game, playerId, answer) {
 
   // 1 + 2: check the answer and do it.
   let stepsNext;
+  let infoNext = choice.info;
   switch (choice.kind) {
     case "trashFromHand": {
       if (answer.skip) {
@@ -108,6 +114,7 @@ function answerChoice(game, playerId, answer) {
 
       // Buying counts as gaining the card, so its "When gained" effect happens next, then anything left over.
       stepsNext = [...card.whenGained.effects, ...choice.after];
+      infoNext = { ...choice.info, cardId, cardName: card.name, cardText: card.whenGained.text };
       break;
     }
     case "gainFromTrash": {
@@ -125,6 +132,21 @@ function answerChoice(game, playerId, answer) {
       log(game, `${player.name} took ${card.name} from the trash.`);
       // Taking it counts as gaining the card, so its "When gained" effect happens next.
       stepsNext = [...card.whenGained.effects, ...choice.after];
+      infoNext = { ...choice.info, cardId: answer.cardId, cardName: card.name, cardText: card.whenGained.text };
+      break;
+    }
+    case "moveUnits": {
+      // e.g. Horse: "Move a total of 5 spaces." The player makes one move at a time, until they're done.
+      const { details } = choice;
+      if (!answer.skip) {
+        const error = moveUnit(game, player, details, answer);
+        if (error) return error;
+        const canMoveAgain = Object.keys(possibleMoves(game, player, details)).length > 0;
+        if (canMoveAgain) return null; // the same question stays open for the next move
+      }
+      const moved = Object.keys(details.spacesUsed).length > 0;
+      if (!moved) log(game, `${player.name} chose not to move a unit.`);
+      stepsNext = moved ? choice.after : [...details.ifNotMoved, ...choice.after];
       break;
     }
     case "collectInvestment": {
@@ -144,13 +166,31 @@ function answerChoice(game, playerId, answer) {
 
   // 3: the question is answered; carry on with the card's remaining steps.
   game.pendingChoice = null;
-  const result = runEffects(game, player, stepsNext, choice.info);
+  const result = runEffects(game, player, stepsNext, infoNext);
   if (result === WAITING) return null; // another choice came up; wait for that one too
 
   // 4: everything is done.
   if (choice.info.whenFinished === "endTurn") finishTurn(game);
   if (choice.info.whenFinished === "askNextPlayer") askNextPlayer(game); // e.g. year card 7 (see eachPlayer.js)
   if (choice.info.whenFinished === "nextReward") nextReward(game); // a battle reward (see battles/rewards.js)
+  return null;
+}
+
+/** Move one unit, if that's one of the moves the card allows now. Returns an error message, or null if it worked. */
+function moveUnit(game, player, details, { unitId, space }) {
+  const unit = game.units.find((u) => u.id === unitId && u.playerId === player.id);
+  if (!unit) return "That's not one of your units.";
+  const move = (possibleMoves(game, player, details)[unit.id] || []).find((m) => m.space === space);
+  if (!move) return "That unit can't go there.";
+
+  unit.space = move.space;
+  details.spacesUsed[unit.id] = (details.spacesUsed[unit.id] || 0) + move.spaces;
+
+  const where = describeSpace(spacesOf(boardOf(game)).get(move.space));
+  const howFar = move.spaces === 0 ? "" : ` (${move.spaces} ${move.spaces === 1 ? "space" : "spaces"})`;
+  const cost = move.food === 0 ? "" : `, for ${move.food} food`;
+  log(game, `${player.name} moved a unit to ${where}${howFar}${cost}.`);
+  spend(game, player, "food", move.food);
   return null;
 }
 

@@ -1,4 +1,5 @@
-// One building: its name, how many uses it has left this year, a button for each of its actions,
+// One building: its name, how many uses it has left this year, a button for each of its actions
+// (you need a unit inside to use them),
 // and, depending on the building:
 //   - the cards it sells (the Stables, the Market, the Bank's investments)
 //   - a "View trash" button (the Midden), to look before choosing
@@ -6,6 +7,7 @@
 import type { Building, BuildingAction, GameView, PlayerView, Send } from "../types";
 import { SupplyCards } from "../cards/SupplyCards";
 import { TrashViewer } from "./TrashViewer";
+import { hasUnitInside } from "../gameHelpers";
 
 interface BuildingPanelProps {
   building: Building;
@@ -17,6 +19,7 @@ interface BuildingPanelProps {
 
 export function BuildingPanel({ building, game, me, canAct, send }: BuildingPanelProps) {
   const usesLeft = game.buildingActionsLeft[building.id] ?? 0; // how many more times anyone can use it this year
+  const inside = hasUnitInside(game, me, building.id); // you need a unit inside to use it
   const stock = building.sells ? game.supplies[building.sells] : undefined; // the cards for sale here
 
   return (
@@ -26,6 +29,7 @@ export function BuildingPanel({ building, game, me, canAct, send }: BuildingPane
         <span className="muted small">{usesLeft} left this year</span>
       </div>
 
+      {!inside && <span className="muted small">You need a unit inside to use this.</span>}
       {building.actions.length === 0 && <span className="muted small">Actions not built yet</span>}
       {stock && <SupplyCards stock={stock} />}
       {building.showsTrash && <TrashViewer trash={game.trash} />}
@@ -33,7 +37,7 @@ export function BuildingPanel({ building, game, me, canAct, send }: BuildingPane
       {building.actions.map((action) => (
         <button
           key={action.id}
-          disabled={!canAct || usesLeft === 0 || !canDo(building, action, game, me)}
+          disabled={!canAct || !inside || usesLeft === 0 || !canDo(building, action, game, me)}
           onClick={() => send({ type: "useBuilding", building: building.id, action: action.id })}
         >
           {action.label}

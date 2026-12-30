@@ -1,6 +1,6 @@
 // The buildings, and the actions a player can take at each one.
 //
-// On your turn you can take ONE building action instead of playing a card.
+// On your turn you can take ONE building action instead of playing a card, if you have a unit inside the building.
 // Each building can only be used a limited number of times per year (settings.buildingActionsPerYear),
 // shared by all players. The count is kept per building, so a card could add more uses later.
 //
@@ -99,7 +99,7 @@ module.exports = [
         label: "Pay 4 coins for a citizen",
         effects: [
           { type: "pay", resource: "coins", amount: 4 },
-          // TODO: gain a citizen (needs units on the board). For now you just pay.
+          { type: "gainUnit" }, // it appears in your village
         ],
       },
     ],

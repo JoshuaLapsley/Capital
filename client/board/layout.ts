@@ -40,6 +40,13 @@ export function layoutOf({ map, legend }: Pick<BoardMap, "map" | "legend">, incl
   return { width: map[0]?.length ?? 0, height: map.length, tiles, buildings, villages };
 }
 
+/** The id of the space a tile is part of: a whole building or village is one space (see game/board/spaces.js). */
+export function spaceOf(tile: BoardTile): string {
+  if (tile.building) return `building:${tile.building}`;
+  if (tile.village) return `village:${tile.village}`;
+  return `${tile.x},${tile.y}`;
+}
+
 /** The smallest block that covers these tiles (width 0 if there are none). */
 function areaOf(tiles: BoardTile[]) {
   if (tiles.length === 0) return { x: 0, y: 0, width: 0, height: 0 };

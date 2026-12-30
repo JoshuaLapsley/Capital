@@ -1,6 +1,6 @@
 // Small questions about the game, answered in one place so components stay simple.
 
-import type { GameView, PlayerView } from "./types";
+import type { GameView, MoveUnitsDetails, PlayerView, UnitMove } from "./types";
 
 /** The player whose turn (or draft pick) it is. */
 export function currentPlayer(game: GameView): PlayerView {
@@ -15,6 +15,22 @@ export function isMyTurn(game: GameView, me: PlayerView): boolean {
 /** Is a card waiting for *me* to choose something? */
 export function isMyChoice(game: GameView, me: PlayerView): boolean {
   return game.pendingChoice?.playerId === me.id;
+}
+
+/** Is a card waiting for *me* to move units on the board? */
+export function amMovingUnits(game: GameView, me: PlayerView): boolean {
+  return isMyChoice(game, me) && game.pendingChoice?.kind === "moveUnits";
+}
+
+/** Every move I can make on the board right now: unit id -> the places it can go. (Empty when I'm not moving.) */
+export function myMoves(game: GameView, me: PlayerView): Record<string, UnitMove[]> {
+  if (!amMovingUnits(game, me)) return {};
+  return (game.pendingChoice!.details as MoveUnitsDetails).moves ?? {};
+}
+
+/** Does this player have a unit inside this building? (You need one to use it.) */
+export function hasUnitInside(game: GameView, player: PlayerView, buildingId: string): boolean {
+  return game.units.some((unit) => unit.playerId === player.id && unit.space === `building:${buildingId}`);
 }
 
 /** The player who has to choose something right now, if anyone. */

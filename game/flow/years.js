@@ -9,10 +9,12 @@ const { updateMarketForNewYear } = require("../buildings/market");
 const { flipYearCard } = require("../yearCards/yearCards");
 const { runYearHook } = require("../yearCards/conditions");
 const { eachPlayerInTurn } = require("./eachPlayer");
+const { countUnitsIn, villageOf } = require("../board/units");
 
 /**
  * Start of a year: a new year card is flipped, the Market is dealt (or redealt if nobody used it),
- * every building's actions are refilled, everyone clears their cards and draws a new hand,
+ * every building's actions are refilled, everyone clears their cards and draws a new hand
+ * (1 card for each unit in their village),
  * and then the year card's start-of-year condition happens.
  */
 function beginYear(game) {
@@ -30,7 +32,7 @@ function beginYear(game) {
     player.inPlay = [];
     player.setAside = [];
     player.passed = false;
-    drawCards(player, settings.handSize);
+    drawCards(player, countUnitsIn(game, player, villageOf(game, player)));
   }
   game.turn = game.firstPlayer;
   log(game, `Year ${game.year} begins. ${game.players[game.turn].name} goes first.`);

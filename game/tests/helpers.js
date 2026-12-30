@@ -6,6 +6,8 @@ const { startGame, pass } = require("../flow/turns");
 const { doneBattling } = require("../battles/battle");
 const { draftPick } = require("../flow/draft");
 const { answerChoice } = require("../cards/choices");
+const { addUnit } = require("../board/units");
+const buildings = require("../buildings/buildings");
 
 /**
  * A game with the 4 players Alice, Bob, Cat and Dan, started, so it's in the draft.
@@ -38,13 +40,23 @@ function finishDraft(game) {
  * A game past the draft, at the start of year 1 (Alice goes first).
  * Coins and food are reset to the starting amounts, because drafted cards can change them
  * (e.g. Potato) and the tests below need to know the exact numbers.
+ * The units are where they start: 5 in each village, and 1 each in the City Center.
  */
-function newGame(options) {
+function newGameWithStartingUnits(options) {
   const g = newGameInDraft(options);
   finishDraft(g.game);
   for (const p of g.game.players) {
     p.coins = settings.startingCoins;
     p.food = settings.startingFood;
+  }
+  return g;
+}
+
+/** The same, but everyone also has a unit in every building, so tests can use buildings without walking there first. */
+function newGame(options) {
+  const g = newGameWithStartingUnits(options);
+  for (const player of g.game.players) {
+    for (const building of buildings) addUnit(g.game, player, `building:${building.id}`);
   }
   return g;
 }
@@ -70,4 +82,4 @@ function startNextYearWithCard(game, number) {
   finishYear(game);
 }
 
-module.exports = { newGameInDraft, finishDraft, newGame, everyonePasses, finishYear, startNextYearWithCard };
+module.exports = { newGameInDraft, finishDraft, newGame, newGameWithStartingUnits, everyonePasses, finishYear, startNextYearWithCard };

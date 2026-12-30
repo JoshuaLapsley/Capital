@@ -29,7 +29,9 @@ export function PlayerPanel({ player, seat, phase, lastBattle, isMe, isTheirTurn
         <OnlineDot online={online} />
         <strong>{player.name}</strong>
         {isMe && <span className="muted">(you)</span>}
-        <span className="tag seat-tag">Player {seat}</span>
+        <span className="tag seat-tag">
+          <span className={`seat-dot seat-${seat}`} /> Player {seat}
+        </span>
         {player.passed && phase === "playing" && <span className="tag">passed</span>}
         {player.doneBattling && phase === "battle" && <span className="tag">done</span>}
         {lastBattle && <span className="tag">last battle: {lastBattle}</span>}

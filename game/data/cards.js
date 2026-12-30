@@ -34,13 +34,13 @@
 //   { type: "moveTotal", totalSpaces: 20, units: 2 } the same, but with at most 2 units
 //   { type: "moveAnywhere", units: 1 }               move a unit to any space on the board
 //   { type: "moveUnits", units: 2, spaces: 5 }       move up to 2 units, each up to 5 spaces
-//   { type: "sendUnit", from: "...", to: "..." }     move one unit from one place straight to another
+//   { type: "sendUnit", from: "...", to: "..." }     move one unit straight to a building
+//                                                    from: "capital" (any unit outside your village) or "anywhere"
+//                                                    to:   a building's id, e.g. "barracks"
+//   { type: "gainUnit" }                             a new unit appears in your village
 //
-//   Places used so far (note: "capital" and "yourCapitalSpace" are different places):
-//     "yourVillage"        your own village
-//     "yourCapitalSpace"   your own space in the capital
-//     "capital"            the capital
-//     "barracks"           The Barracks building
+//   The player always moves UP TO this far, and can stop whenever they like. The rules of moving
+//   (walls, water, the wild...) are in board/movement.js.
 //
 // Trashing (removing a card from the game)
 //   { type: "trashThis" }                            trash the card being played
@@ -421,7 +421,7 @@ module.exports = [
     deck: "year 0-4",
     type: "action",
     cost: 2,
-    copies: 2,
+    copies: 3,
     whenGained: {
       text: "—",
       effects: [],
@@ -499,7 +499,7 @@ module.exports = [
     deck: "year 0-4",
     type: "action",
     cost: 4,
-    copies: 5,
+    copies: 6,
     whenGained: {
       text: "—",
       effects: [],
@@ -632,23 +632,6 @@ module.exports = [
       ],
     },
     image: "Cards/0-4/Shovel.png",
-  },
-  {
-    id: "sketchy_wagon",
-    name: "Sketchy Wagon",
-    deck: "year 0-4",
-    type: "action",
-    cost: 1,
-    copies: 2,
-    whenGained: {
-      text: "Play This.",
-      effects: [{ type: "playThis" }],
-    },
-    whenPlayed: {
-      text: "Move a unit from your village to your capital space.",
-      effects: [{ type: "sendUnit", from: "yourVillage", to: "yourCapitalSpace" }],
-    },
-    image: "Cards/0-4/Sketchy_Wagon.png",
   },
   {
     id: "trumpet",

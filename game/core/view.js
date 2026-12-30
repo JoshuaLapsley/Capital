@@ -8,6 +8,7 @@
 const { allPrices, allActionCosts } = require("../buildings/prices");
 const { currentYearCard } = require("../yearCards/yearCards");
 const { boardForScreen } = require("../board/board");
+const { possibleMoves } = require("../board/movement");
 
 /** The game as `viewerId` is allowed to see it. Pass null for someone who isn't playing. */
 function viewFor(game, viewerId) {
@@ -17,6 +18,7 @@ function viewFor(game, viewerId) {
     turn: game.turn,
     firstPlayer: game.firstPlayer,
     board: game.board && boardForScreen(game.board.name, game.board.map), // the board this game is on (null before it starts)
+    units: game.units, // everyone's units on the board
     yearCard: game.yearCard, // the year card face up this year (its number), or null
     yearCardDetails: currentYearCard(game), // that card's details from data/yearCards.js (picture, special condition...), or null
     yearCardsLeft: game.yearCardDeck ? game.yearCardDeck.length : 0, // how many year cards are still face down
@@ -32,7 +34,7 @@ function viewFor(game, viewerId) {
       playerId: game.pendingChoice.playerId,
       kind: game.pendingChoice.kind,
       prompt: game.pendingChoice.prompt,
-      details: game.pendingChoice.details,
+      details: detailsFor(game, viewerId),
     },
     trash: game.trash,
     log: game.log,
@@ -60,6 +62,17 @@ function viewFor(game, viewerId) {
       doneBattling: p.doneBattling,
     })),
   };
+}
+
+/**
+ * What a player's screen needs to ask the question. When it's about moving units, the player who's
+ * moving is also sent every move they can make, so their screen can light up those tiles.
+ */
+function detailsFor(game, viewerId) {
+  const { kind, playerId, details } = game.pendingChoice;
+  if (kind !== "moveUnits" || playerId !== viewerId) return details;
+  const player = game.players.find((p) => p.id === playerId);
+  return { ...details, moves: possibleMoves(game, player, details) };
 }
 
 module.exports = { viewFor };

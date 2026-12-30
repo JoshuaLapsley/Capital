@@ -8,8 +8,6 @@ const { playBattleCard, doneBattling } = require("../battles/battle");
 const { placeFreeForAll } = require("../battles/placements");
 const { viewFor } = require("../core/view");
 const { answerChoice } = require("../cards/choices");
-const { runEffects } = require("../cards/effects");
-const { getCard } = require("../cards/decks");
 const { newGame, everyonePasses, finishYear } = require("./helpers");
 
 /** Everyone is done in the battle, in turn order, without playing anything more. */
@@ -263,12 +261,4 @@ test("Quiver: +2 cards, then yes trashes the Quiver for +2 strength", () => {
   assert.equal(alice.strength, 2);
   assert.deepEqual(game.trash, ["quiver"]);
   assert.deepEqual(alice.inPlay, []);
-});
-
-test("Trumpet's 'you may' (pay 2, move a unit) is skipped until units exist: no question, no coins paid", () => {
-  const { game, alice } = newGame();
-  alice.coins = 15;
-  runEffects(game, alice, getCard("trumpet").whenGained.effects, { cardName: "Trumpet" });
-  assert.equal(game.pendingChoice, null);
-  assert.equal(alice.coins, 15);
 });

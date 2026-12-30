@@ -5,7 +5,10 @@ module.exports = {
   startingFood: 15,
   startingPower: 0,
 
-  handSize: 5, // cards drawn at the start of each year
+  startingUnitsInVillage: 5, // at the start of each year you draw 1 card for each unit in your village
+  startingUnitsInCityCenter: 1,
+
+  foodToEnterWild: 3, // walking into the wild from anywhere else; moving around inside the wild is free
 
   draftCardsPerRound: 10, // cards put out in each round of the opening draft
 

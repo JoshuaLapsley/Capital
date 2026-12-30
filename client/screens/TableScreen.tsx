@@ -23,9 +23,9 @@
 //   HandDock     - your hand
 //   ConflictResults - the popup at the end of each battle: places, strengths and rewards
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Building, GameView, PlayerView, Send } from "../types";
-import { isMyTurn } from "../gameHelpers";
+import { amMovingUnits, isMyTurn } from "../gameHelpers";
 import { Tabs } from "../common/Tabs";
 import { StatusBar } from "../table/StatusBar";
 import { GameControls } from "../common/GameControls";
@@ -61,6 +61,12 @@ export function TableScreen({ game, me, buildings, connected, canUndo, send }: T
   const [tab, setTab] = useState("buildings"); // which tab is open
   const [handHidden, setHandHidden] = useState(() => readSetting(HAND_HIDDEN_KEY) === "yes");
 
+  // When a card asks you to move units, open the board for you.
+  const moving = amMovingUnits(game, me);
+  useEffect(() => {
+    if (moving) setTab("board");
+  }, [moving]);
+
   function toggleHand() {
     setHandHidden(!handHidden);
     saveSetting(HAND_HIDDEN_KEY, handHidden ? "no" : "yes");
@@ -76,14 +82,15 @@ export function TableScreen({ game, me, buildings, connected, canUndo, send }: T
       <div className="table-main">
         <div className="tab-bar">
           <Tabs tabs={TABS} current={tab} onChange={setTab} />
-          <StatusBar game={game} me={me} />
+          {/* While you move units, the question goes up here instead of the status, so the board keeps its size. */}
+          {moving ? <ChoicePrompt game={game} me={me} send={send} /> : <StatusBar game={game} me={me} />}
         </div>
         {game.phase === "draft" && <DraftPool game={game} myPick={myTurn} send={send} />}
-        <ChoicePrompt game={game} me={me} send={send} />
+        {game.pendingChoice?.kind !== "moveUnits" && <ChoicePrompt game={game} me={me} send={send} />}
 
         <div className="tab-body">
           {tab === "buildings" && <BuildingList game={game} me={me} buildings={buildings} myTurn={myTurn} send={send} />}
-          {tab === "board" && <BoardTab board={game.board} />}
+          {tab === "board" && <BoardTab game={game} me={me} send={send} />}
           {tab === "log" && <GameLog lines={game.log} />}
         </div>
 

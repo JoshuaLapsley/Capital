@@ -1,7 +1,7 @@
 // Carrying out card effects: the `effects` lists in cards.js.
 //
 // Each kind of effect from the list at the top of cards.js gets a case below.
-// Kinds that need things the game doesn't have yet (units, battles...) are marked TODO:
+// Kinds that aren't built yet are listed in NOT_BUILT_YET:
 // for now they only write a note in the log, so you can see they were skipped.
 //
 // Every effect finishes with one of three results:
@@ -13,6 +13,9 @@ const { drawCards, getCard } = require("./decks");
 const { log } = require("../core/state");
 const { priceOf } = require("../buildings/prices");
 const { runYearHook } = require("../yearCards/conditions");
+const { addUnit, villageOf, countUnitsIn, unitsInsideBuildings } = require("../board/units");
+const { buildingSpace } = require("../board/spaces");
+const { moveDetails, possibleMoves } = require("../board/movement");
 
 const DONE = "done";
 const FAILED = "failed";
@@ -46,12 +49,8 @@ function runEffects(game, player, effects, info = {}) {
   return DONE;
 }
 
-// Kinds of step that need things the game doesn't have yet. Each is skipped with a note in the log.
+// Kinds of step that aren't built yet. Each is skipped with a note in the log.
 const NOT_BUILT_YET = [
-  "moveTotal", // needs units on the board
-  "moveUnits", // needs units on the board
-  "sendUnit", // needs units on the board
-  "moveAnywhere", // needs units on the board
   "playThis",
   "setAside",
 ];
@@ -83,6 +82,29 @@ function runEffect(game, player, effect, info) {
       player.strength += effect.amount;
       return DONE;
 
+    // ---- Units ----
+    case "gainUnit":
+      // A new unit appears in the player's village (e.g. buying a citizen at the City Center).
+      addUnit(game, player, villageOf(game, player));
+      log(game, `${player.name} has a new unit in their village.`);
+      return DONE;
+
+    case "moveTotal":
+    case "moveUnits":
+    case "moveAnywhere":
+    case "sendUnit": {
+      // The player moves units on the board, one move at a time. See board/movement.js for the rules,
+      // and choices.js for making the moves.
+      const details = moveDetails(effect);
+      if (Object.keys(possibleMoves(game, player, details)).length === 0) {
+        log(game, `${player.name} has no unit that can move.`);
+        return runEffects(game, player, details.ifNotMoved, info);
+      }
+      const prompt = effect.prompt || (info.cardText ? `${info.cardName}: ${info.cardText}` : "Move your units.");
+      askChoice(game, player, { kind: "moveUnits", prompt, details, info });
+      return WAITING;
+    }
+
     // ---- Conditions ----
     case "ifGainedInDraft":
       return runEffects(game, player, info.inDraft ? effect.then : effect.otherwise, info);
@@ -90,8 +112,9 @@ function runEffect(game, player, effect, info) {
     case "forEach": {
       // Do the steps once per thing counted, e.g. 3 units -> the steps 3 times in a row.
       const times = count(game, player, effect.count);
+      const extraSteps = runYearHook(game, "extraStepsForEach", effect.count) ?? []; // e.g. year card 12 and Trumpet
       const steps = [];
-      for (let i = 0; i < times; i++) steps.push(...effect.effects);
+      for (let i = 0; i < times; i++) steps.push(...effect.effects, ...extraSteps);
       return runEffects(game, player, steps, info);
     }
 
@@ -126,7 +149,7 @@ function runEffect(game, player, effect, info) {
       // e.g. Golden Sword: "You may pay 2 Coins for +2 Strength and +2 Food."
       // The player chooses yes or no. Yes: the steps happen, in order. No: none of them happen.
       // If any step can't be done (e.g. not enough coins), none of them can, so the player isn't asked.
-      const reason = whyStepsCantHappen(player, effect.effects);
+      const reason = whyStepsCantHappen(game, player, effect.effects);
       if (reason) {
         log(game, `${player.name} can't do the "you may" part of ${info.cardName || "the card"}: ${reason}.`);
         return DONE;
@@ -292,16 +315,18 @@ function removeOneCard(player, cardId) {
 
 /**
  * Why a "you may" can't be done, or null if it can. Checked before the player is asked.
- *   - a step that isn't built yet (e.g. moving a unit): the rest would happen without it
+ *   - a step that isn't built yet: the rest would happen without it
  *   - "pay" steps: they must have enough (all the payments together)
  *   - "trashFromHand": they need a card in hand
+ *   - "sendUnit": they need a unit that can go there
  */
-function whyStepsCantHappen(player, steps) {
+function whyStepsCantHappen(game, player, steps) {
   const cost = {};
   for (const step of steps) {
     if (NOT_BUILT_YET.includes(step.type)) return `"${step.type}" isn't built yet`;
     if (step.type === "pay") cost[step.resource] = (cost[step.resource] || 0) + step.amount;
     if (step.type === "trashFromHand" && player.hand.length === 0) return "no cards in hand to trash";
+    if (step.type === "sendUnit" && Object.keys(possibleMoves(game, player, moveDetails(step))).length === 0) return "no unit that can go there";
   }
   for (const [resource, amount] of Object.entries(cost)) {
     if (player[resource] < amount) return `not enough ${resource} (needs ${amount})`;
@@ -323,10 +348,10 @@ function cardsInStock(game, from) {
 /** Count things for "forEach" effects. */
 function count(game, player, what) {
   switch (what) {
-    case "buildingsWithYourUnits": // TODO: needs units on the board
-    case "yourUnitsInBarracks": // TODO: needs units on the board
-      log(game, `(Not built yet: counting "${what}", counted as 0.)`);
-      return 0;
+    case "buildingsWithYourUnits": // two units in the same building count once
+      return new Set(unitsInsideBuildings(game, player).map((unit) => unit.space)).size;
+    case "yourUnitsInBarracks":
+      return countUnitsIn(game, player, buildingSpace("barracks"));
     default:
       throw new Error(`Unknown thing to count: "${what}"`);
   }

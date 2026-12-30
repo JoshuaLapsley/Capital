@@ -180,11 +180,24 @@ test("an Accord (year card 25): everyone gets +1 Coin for each strength, nobody 
   assert.equal(gainedByName(game).Bob, "Nothing (no strength)");
 });
 
-test("year card 24, 1st place: +3 Coins (moving a unit isn't built yet)", () => {
+test("year card 24, 1st place: move a unit anywhere...", () => {
   const { game, alice } = battleWith(24, [9, 5, 3, 1]);
   everyoneIsDone(game);
+  assert.equal(gainedByName(game).Alice, "Move a unit anywhere, or +3 Coins");
+  assert.equal(game.year, 1); // the year waits for her
+  const unit = game.units.find((u) => u.playerId === "a" && u.space === "village:1");
+  assert.equal(answerChoice(game, "a", { unitId: unit.id, space: "building:school" }), null);
+  assert.equal(unit.space, "building:school");
+  assert.equal(alice.coins, 15);
+  assert.equal(game.year, 2);
+});
+
+test("year card 24, 1st place: ...or +3 Coins, if you don't move one", () => {
+  const { game, alice } = battleWith(24, [9, 5, 3, 1]);
+  everyoneIsDone(game);
+  answerChoice(game, "a", { skip: true });
   assert.equal(alice.coins, 18);
-  assert.equal(gainedByName(game).Alice, "+3 Coins (moving a unit isn't built yet)");
+  assert.equal(game.year, 2);
 });
 
 test("the result records each player's strength and the year card, for the popup", () => {

@@ -206,6 +206,7 @@ function undo(playerId) {
 //   { type: "choose", skip: true }      answer by choosing nothing, e.g. don't trash a card
 //   { type: "choose", amount }          answer with a number, e.g. how many coins to spend at the Bakery
 //   { type: "choose", cardId }          answer with a card, e.g. which horse to buy at the Stables
+//   { type: "choose", unitId, space }   answer by moving a unit to a space on the board
 //   { type: "undo" }                    go back to how the game was before the last action
 //   { type: "reset" }                   start a new game with the same players
 //
@@ -272,6 +273,8 @@ function handle(socket, msg) {
           yes: msg.yes === true,
           amount: msg.amount,
           cardId: msg.cardId,
+          unitId: msg.unitId,
+          space: msg.space,
         }),
       );
     case "undo":

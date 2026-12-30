@@ -123,7 +123,7 @@ function nextReward(game) {
  * The special rewards, by the "special" text on the year card. Each has:
  *   gives(reward)  what the player gets, in words (for the popup and the log)
  *   steps(reward)  the steps the player does, written like a card's effects ([] = nothing)
- * Rewards that need units fall back to the part that works until units are built.
+ * Upgrading units isn't built yet (it will come with the School), so those rewards give the part that works.
  */
 const SPECIAL_REWARDS = {
   // Year card 15, 1st place: choose any card in the Market; it goes into your discard pile, for free.
@@ -133,13 +133,13 @@ const SPECIAL_REWARDS = {
     steps: () => [{ type: "buyCard", from: "market", free: true }],
   },
 
-  // Year card 16, 1st and 2nd place. Needs: units.
+  // Year card 16, 1st and 2nd place. Needs: upgrading units.
   "Upgrade a unit": {
-    gives: () => "Upgrade a unit (not built yet: needs units)",
+    gives: () => "Upgrade a unit (not built yet)",
     steps: () => [],
   },
 
-  // Year card 17, 1st place. Will be a choice between the two; until units exist, the free Stallion.
+  // Year card 17, 1st place. Will be a choice between the two; until units can be upgraded, the free Stallion.
   "Upgrade a unit, or take a free Stallion": {
     gives: () => "A free Stallion (upgrading a unit isn't built yet)",
     steps: () => [{ type: "freeStallion" }],
@@ -152,10 +152,17 @@ const SPECIAL_REWARDS = {
   },
 
   // Year card 24, 1st place: "Move a unit anywhere (doesn't scale) or +3 Coins" (reward.orCoins = 3).
-  // Will be a choice; until units exist, the coins.
+  // They get the coins if they choose not to move a unit.
   "Move a unit anywhere": {
-    gives: (reward) => `+${reward.orCoins} Coins (moving a unit isn't built yet)`,
-    steps: (reward) => [{ type: "gain", resource: "coins", amount: reward.orCoins }],
+    gives: (reward) => `Move a unit anywhere, or +${reward.orCoins} Coins`,
+    steps: (reward) => [
+      {
+        type: "moveAnywhere",
+        units: 1,
+        prompt: `Your reward: move a unit anywhere, or take ${reward.orCoins} Coins instead.`,
+        ifNotMoved: [{ type: "gain", resource: "coins", amount: reward.orCoins }],
+      },
+    ],
   },
 };
 

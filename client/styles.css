@@ -128,12 +128,14 @@ button.card:not(.disabled) { cursor: pointer; }
 /* The row at the very top of the middle: the tabs, and the year and whose turn it is on the right */
 .tab-bar { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid #e2d8c3; }
 .tab-bar .tabs { border-bottom: 0; }
+.tab-bar .choice.moving { flex: 1; min-width: 0; margin-bottom: 4px; padding: 3px 10px; gap: 4px 12px; align-items: center; font-size: 14px; }
+.tab-bar .choice.moving button { margin-left: auto; padding: 3px 12px; }
 .tab-bar .status { margin-left: auto; padding-bottom: 6px; }
 /* The board: a square grid, one square per tile (see client/board/).
    Its classes start with tile-/terrain-/area- so they don't mix with the Buildings tab's .building panels. */
 .board { display: grid; width: 100%; max-width: 860px; aspect-ratio: 1; margin: 0 auto; container-type: inline-size; }
 /* In the game, the board is as big as the space allows: as wide as it can be without being taller than the space. */
-.board-fit { height: 100%; container-type: size; display: flex; align-items: center; justify-content: center; padding: 4px 12px; }
+.board-fit { height: 100%; container-type: size; display: flex; align-items: center; justify-content: center; padding: 16px 12px 4px; } /* room on top for a village's name */
 .board-fit .board { max-width: none; margin: 0; width: min(100cqw, calc(100cqh * var(--board-aspect))); }
 .tile { cursor: pointer; }
 .tile.terrain-wild.light { background: #4e8533; }
@@ -149,15 +151,36 @@ button.card:not(.disabled) { cursor: pointer; }
 .tile.terrain-wall.dark { background: #73685f; box-shadow: inset 0 0 0 1px #5e554e; }
 .tile.terrain-gate { background: #c4a060; box-shadow: inset 0 0 0 2px #5e554e; }
 .tile:hover { outline: 2px solid #fffdf7; outline-offset: -2px; position: relative; z-index: 1; }
-.tile.selected { outline: 2px solid #e9c46a; outline-offset: -1px; position: relative; z-index: 2; box-shadow: 0 0 6px 2px rgba(233,196,106,.8); }
+/* Where the unit you picked up can go: bright blue, or orange when it costs food */
+.tile.target { box-shadow: inset 0 0 0 1px #fffdf7, inset 0 0 0 100px rgba(60,220,255,.65); }
+.tile.target.costs-food { box-shadow: inset 0 0 0 1px #fffdf7, inset 0 0 0 100px rgba(255,140,0,.7); }
 /* Names over buildings and villages; clicks go through to the tiles underneath */
-.area-label { pointer-events: none; z-index: 3; display: flex; align-items: center; justify-content: center; text-align: center;
+.area-label { position: relative; pointer-events: none; z-index: 3; display: flex; align-items: center; justify-content: center; text-align: center;
   padding: 2px; line-height: 1.1; overflow: visible; white-space: nowrap; color: #f4efe4; font-weight: 700; font-size: clamp(7px, 1.65cqw, 14px);
   text-shadow: 0 1px 2px rgba(0,0,0,.8); border: 1px solid rgba(233,196,106,.7); border-radius: 3px; }
-/* Villages are small (2 x 2 on the Classic board), so their name is on two lines and can spill past the edge a little */
-.area-label.area-village { overflow: visible; white-space: pre; color: #2b2116; text-shadow: none; font-size: clamp(7px, 1.4cqw, 11px);
-  line-height: 1.05; border-color: #2b2116; }
+/* Villages are small (2 x 2 on the Classic board), so their name goes just above them, clear of the units inside */
+.area-label.area-village { border-color: #2b2116; }
+.area-label.area-village span { position: absolute; bottom: calc(100% + 1px); left: 50%; transform: translateX(-50%); padding: 0 3px; border-radius: 3px;
+  background: rgba(255,253,247,.85); color: #2b2116; text-shadow: none; font-size: clamp(8px, 1.5cqw, 12px); }
 .seat-tag { margin-left: auto; }
+
+/* The players' colours: their units, and the dot by their player number */
+.seat-1 { --seat-color: #e02f2f; --seat-text: #fff; }
+.seat-2 { --seat-color: #38b6ff; --seat-text: #10222e; }
+.seat-3 { --seat-color: #ffd60a; --seat-text: #2b2116; }
+.seat-4 { --seat-color: #ffffff; --seat-text: #2b2116; }
+.seat-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--seat-color); border: 1px solid #2b2116; }
+
+/* Units: round pieces on the board. In a building or village they line up along the bottom. */
+.units { pointer-events: none; z-index: 4; display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; }
+.units.in-area { align-items: flex-end; gap: 1px; }
+.unit { pointer-events: none; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 1;
+  width: 1.9cqw; height: 1.9cqw; border-radius: 50%; border: 1px solid #2b2116; box-shadow: 0 0 0 1px rgba(255,255,255,.75), 0 1px 3px rgba(0,0,0,.6);
+  background: var(--seat-color); color: var(--seat-text); font-size: 1.4cqw; font-weight: 800; }
+.units.in-area .unit { width: 2.3cqw; height: 2.3cqw; font-size: 1.6cqw; }
+.unit.can-move { pointer-events: auto; cursor: pointer; animation: unit-pulse 1.1s ease-in-out infinite; }
+.unit.selected { box-shadow: 0 0 0 3px #2b2116, 0 0 0 5px #fffdf7; animation: none; }
+@keyframes unit-pulse { 50% { box-shadow: 0 0 0 4px rgba(255,255,255,.95), 0 0 10px 5px rgba(233,196,106,.9); } }
 
 /* The player boxes in the left column: big and easy to read */
 .sidebar .players { gap: 12px; }

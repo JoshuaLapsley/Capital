@@ -4,7 +4,7 @@
 //   - it has a name (up to 40 characters)
 //   - its map is between 5 x 5 and 50 x 50 tiles, every row the same length
 //   - it only uses the characters in data/board.js (wild, water, road, wall, gate, villages, buildings, and spaces)
-//   - each building is used at most once, and always as one 4 x 4 block
+//   - it has every building in data/board.js, each exactly once, as one 4 x 4 block
 //   - each of the 4 players has a village (an area of any shape, of their number 1 to 4)
 
 const { BUILDINGS } = require("../data/board");
@@ -39,7 +39,11 @@ function problemsWithBoard({ name, map }) {
     return problems;
   }
 
-  // Each building: not at all, or exactly one 4 x 4 block.
+  // Every building has to be there...
+  const missing = missingBuildings(map);
+  if (missing.length > 0) problems.push(`The board needs every building. Missing: ${missing.join(", ")}.`);
+
+  // ...as exactly one 4 x 4 block.
   for (const [letter, building] of Object.entries(BUILDINGS)) {
     const where = positionsOf(map, letter);
     if (where.length === 0) continue;
@@ -57,6 +61,13 @@ function problemsWithBoard({ name, map }) {
   return problems;
 }
 
+/** The names of the buildings that aren't on this map. (To let boards leave some out, change this.) */
+function missingBuildings(map) {
+  return Object.entries(BUILDINGS)
+    .filter(([letter]) => positionsOf(map, letter).length === 0)
+    .map(([, building]) => building.name);
+}
+
 /** Every { x, y } where this character is on the map. */
 function positionsOf(map, char) {
   const where = [];
@@ -64,4 +75,4 @@ function positionsOf(map, char) {
   return where;
 }
 
-module.exports = { problemsWithBoard, MIN_SIZE, MAX_SIZE };
+module.exports = { problemsWithBoard, missingBuildings, MIN_SIZE, MAX_SIZE };

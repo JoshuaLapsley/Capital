@@ -2,7 +2,7 @@
 // chosen in the lobby before a game starts.
 //
 //   - Choose a tool (a kind of tile, a player's village, or a building), then click or drag on the board.
-//   - Buildings are 4 x 4, and each can only be on the board once (putting one down again moves it).
+//   - Every building has to be on the board, once each. They're 4 x 4 (putting one down again moves it).
 //   - Every player needs a village: an area of their number, any shape.
 //   - The server checks the board when you save, and says what's wrong if anything is.
 //

@@ -3,18 +3,21 @@
 //
 // Used in the game's Board tab, and in the board editor (which also shows the empty places, to paint them).
 
-import type { BoardLayout, BoardTile } from "../types";
+import type { ReactNode } from "react";
+import type { BoardLayout, BoardTile, UnitMove } from "../types";
+import { spaceOf } from "./layout";
 import { Tile } from "./Tile";
 import { AreaLabel } from "./AreaLabel";
 
 interface BoardProps {
   layout: BoardLayout; // see layout.ts
-  selected?: BoardTile | null;
+  targets?: Map<string, UnitMove>; // the spaces the unit you picked up can go to; their tiles light up
   onTileDown: (tile: BoardTile) => void; // the mouse is pressed on a tile
   onTileEnter?: (tile: BoardTile) => void; // the mouse moves onto a tile (the editor paints while dragging)
+  children?: ReactNode; // drawn on top of the board (the units)
 }
 
-export function Board({ layout, selected, onTileDown, onTileEnter }: BoardProps) {
+export function Board({ layout, targets, onTileDown, onTileEnter, children }: BoardProps) {
   const buildingColors = Object.fromEntries(layout.buildings.map((b) => [b.id, b.color]));
 
   return (
@@ -32,7 +35,7 @@ export function Board({ layout, selected, onTileDown, onTileEnter }: BoardProps)
           key={`${tile.x},${tile.y}`}
           tile={tile}
           color={tile.building ? buildingColors[tile.building] : undefined}
-          selected={selected?.x === tile.x && selected?.y === tile.y}
+          target={targets?.get(spaceOf(tile))}
           onDown={() => onTileDown(tile)}
           onEnter={() => onTileEnter?.(tile)}
         />
@@ -42,9 +45,9 @@ export function Board({ layout, selected, onTileDown, onTileEnter }: BoardProps)
         <AreaLabel key={b.id} area={b} text={b.name} />
       ))}
       {layout.villages.map((v) => (
-        <AreaLabel key={v.seat} area={v} text={`Player ${v.seat}'s
-village`} kind="village" />
+        <AreaLabel key={v.seat} area={v} text={`Player ${v.seat}'s village`} kind="village" />
       ))}
+      {children}
     </div>
   );
 }

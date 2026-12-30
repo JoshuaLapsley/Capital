@@ -76,6 +76,14 @@ export interface BoardLayout {
   villages: BoardVillage[];
 }
 
+/** A unit on the board (from game/board/units.js). */
+export interface Unit {
+  id: string;
+  playerId: string;
+  kind: string; // "citizen" for now; upgraded units will have other kinds
+  space: string; // where it is: "24,31" (a tile), "building:market" or "village:1"
+}
+
 /** A building and the actions you can take there (from game/buildings/buildings.js). */
 export interface Building {
   id: string;
@@ -132,6 +140,7 @@ export interface Investment {
 export interface GameView {
   phase: "lobby" | "draft" | "playing" | "battle" | "finished";
   board: BoardMap | null; // the board this game is played on (null before the game starts)
+  units: Unit[]; // everyone's units on the board
   lastConflict: Conflict | null; // how the most recent battle ended
   year: number;
   turn: number;
@@ -155,9 +164,9 @@ export interface GameView {
 /** A question a card is asking a player, e.g. Scraps: "Choose a card from your hand to trash." */
 export interface PendingChoice {
   playerId: string; // who has to choose
-  kind: "trashFromHand" | "exchange" | "buyCard" | "gainFromTrash" | "collectInvestment" | "yesNo";
+  kind: "trashFromHand" | "exchange" | "buyCard" | "gainFromTrash" | "collectInvestment" | "yesNo" | "moveUnits";
   prompt: string; // the question, as shown on screen
-  details: ExchangeDetails | BuyCardDetails | Record<string, never>; // extra info for some kinds of question
+  details: ExchangeDetails | BuyCardDetails | MoveUnitsDetails | Record<string, never>; // extra info for some kinds of question
 }
 
 /** For "exchange" questions, e.g. the Bakery: spend between min and max coins, get `rate` food for each. */
@@ -173,6 +182,21 @@ export interface ExchangeDetails {
 export interface BuyCardDetails {
   from: string; // e.g. "stables"
   free?: boolean; // true: take a card without paying (e.g. a battle reward)
+}
+
+/** For "moveUnits" questions, e.g. Horse: how far units can move, and where to (see game/board/movement.js). */
+export interface MoveUnitsDetails {
+  totalSpaces: number | null; // spaces shared between all the units (null = not shared)
+  spacesEach: number | null; // spaces for each unit (null = not each)
+  spacesUsed: Record<string, number>; // unit id -> spaces it has moved so far
+  moves?: Record<string, UnitMove[]>; // unit id -> everywhere it can go now (only sent to the player who's moving)
+}
+
+/** Somewhere a unit can go: the space, how many spaces that uses, and what it costs in food. */
+export interface UnitMove {
+  space: string;
+  spaces: number;
+  food: number;
 }
 
 // Messages the browser sends to the server.
@@ -192,6 +216,7 @@ export type Action =
   | { type: "choose"; yes: true }
   | { type: "choose"; amount: number }
   | { type: "choose"; cardId: string }
+  | { type: "choose"; unitId: string; space: string }
   | { type: "undo" }
   | { type: "reset" };
 

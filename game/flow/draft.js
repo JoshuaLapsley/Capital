@@ -16,6 +16,7 @@ const { log } = require("../core/state");
 const { getCard, shuffle } = require("../cards/decks");
 const { runEffects } = require("../cards/effects");
 const { beginYear } = require("./years");
+const { placeStartingUnits } = require("../board/units");
 
 // Who picks, in order, in each round. Players are numbered from 0, so "0" is player 1 and "3" is player 4.
 const PICK_ORDER = [
@@ -103,7 +104,7 @@ function endRound(game) {
   }
 }
 
-/** Everyone shuffles their drafted cards into their deck, and year 1 begins. */
+/** Everyone shuffles their drafted cards into their deck, the units go on the board, and year 1 begins. */
 function endDraft(game) {
   for (const player of game.players) {
     player.deck = shuffle([...player.deck, ...player.drafted]);
@@ -111,6 +112,7 @@ function endDraft(game) {
   }
   game.draft = null;
   log(game, "The draft is over.");
+  placeStartingUnits(game); // before the year begins, because units in your village decide how many cards you draw
   beginYear(game);
 }
 

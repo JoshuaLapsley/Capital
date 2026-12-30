@@ -14,6 +14,8 @@ const { runYearHook } = require("../yearCards/conditions");
 const { actionStepsThisYear } = require("../buildings/prices");
 const { startBattle } = require("../battles/battle");
 const { CLASSIC } = require("../board/board");
+const { missingBuildings } = require("../board/validate");
+const { hasUnitInBuilding } = require("../board/units");
 
 // ---------- Starting the game ----------
 
@@ -26,6 +28,9 @@ const { CLASSIC } = require("../board/board");
 function startGame(game, { randomCards = false, yearCards = true, board = CLASSIC } = {}) {
   if (game.phase !== "lobby") return "The game has already started.";
   if (game.players.length !== settings.players) return `The game needs exactly ${settings.players} players.`;
+
+  const missing = missingBuildings(board.map); // (a board saved before a rule changed might not be valid any more)
+  if (missing.length > 0) return `That board is missing: ${missing.join(", ")}. Add them in the board editor.`;
 
   game.board = { name: board.name, map: board.map };
 
@@ -90,7 +95,8 @@ function playCard(game, playerId, handIndex) {
   player.inPlay.push(cardId);
   log(game, `${player.name} played ${card.name}: ${card.whenPlayed.text}`);
   runYearHook(game, "whenPlayingActionCard", player, cardId);
-  const result = runEffects(game, player, card.whenPlayed.effects, {
+  const yearCardSteps = runYearHook(game, "stepsBeforeActionCard") ?? []; // e.g. year card 22: you may first move a unit
+  const result = runEffects(game, player, [...yearCardSteps, ...card.whenPlayed.effects], {
     cardId,
     cardName: card.name,
     cardText: card.whenPlayed.text,
@@ -124,6 +130,7 @@ function pass(game, playerId) {
 
 /**
  * Take an action at a building, e.g. useBuilding(game, "a", "city_center", "power").
+ * You need one of your units inside the building. (The unit stays there afterwards.)
  * Each building can only be used a limited number of times per year (see buildings.js).
  */
 function useBuilding(game, playerId, buildingId, actionId) {
@@ -135,6 +142,7 @@ function useBuilding(game, playerId, buildingId, actionId) {
   if (!building) return "There's no such building.";
   const action = building.actions.find((a) => a.id === actionId);
   if (!action) return `${building.name} doesn't have that action.`;
+  if (!hasUnitInBuilding(game, player, building.id)) return `You need a unit inside the ${building.name} to use it.`;
   if (game.buildingActionsLeft[building.id] <= 0) return `${building.name} has no actions left this year.`;
   const yearCardSaysNo = runYearHook(game, "whyYouCantUseBuilding", player, building.id, action.id);
   if (yearCardSaysNo) return yearCardSaysNo;

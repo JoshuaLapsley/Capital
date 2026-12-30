@@ -36,7 +36,7 @@ export function Palette({ legend, tool, onChoose, placed }: PaletteProps) {
     <div className="palette">
       <PaletteGroup title="Tiles" tools={TILE_TOOLS} current={tool} onChoose={onChoose} />
       <PaletteGroup title="Villages" tools={VILLAGE_TOOLS} current={tool} onChoose={onChoose} />
-      <PaletteGroup title="Buildings (4 x 4, one of each)" tools={buildingTools} current={tool} onChoose={onChoose} placed={placed} />
+      <PaletteGroup title="Buildings (4 x 4, all needed)" tools={buildingTools} current={tool} onChoose={onChoose} placed={placed} />
     </div>
   );
 }
